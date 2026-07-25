@@ -200,7 +200,12 @@ export function cwdPersonaRoot(cwdClaudeDir) {
 // shape). `ok: false` means the directory EXISTS but couldn't be read (a
 // real stat/read error, never conflated with legitimate absence — see
 // spec §7, "a stat/read error is never read as empty").
-function listMdBasenames(dir) {
+//
+// Exported (v22.14.0): hooks/otto-payroll.mjs reuses this verbatim for its
+// onPayroll() readdir branches rather than reimplementing it — the `ok` flag
+// is exactly the fail-open signal that gate needs (a readdir error must ALLOW
+// the dispatch, never deny it). See docs/spec-payroll-rule-22.14.0.md §3.
+export function listMdBasenames(dir) {
   if (!existsSync(dir)) return { ids: [], ok: true };
   try {
     const ids = readdirSync(dir)
