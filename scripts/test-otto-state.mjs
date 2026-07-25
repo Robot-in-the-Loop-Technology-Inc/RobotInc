@@ -55,10 +55,15 @@ import {
   renderLine,
   keyOfLine,
   CAP,
-  BUILTINS,
   pendingDir,
   markerPath,
 } from '../hooks/otto-state.mjs';
+// v22.14.0: BUILTINS is gone (the payroll rule deleted the hardcoded name
+// list). classify() now asks onPayroll(); an unowned harness type renders as a
+// 🤍 (outside) line instead of being skipped. The four assertion blocks that
+// used to expect ZERO state from a built-in are INVERTED below, each flagged
+// for Glitchtrap — this is the point of the build, not a regression. See
+// docs/spec-payroll-rule-22.14.0.md §12.
 
 const HOOK_PATH = fileURLToPath(new URL('../hooks/otto-state.mjs', import.meta.url));
 const results = [];
@@ -182,18 +187,31 @@ function grepNoResultAnywhere(...roots) {
 
 // ---------------------------------------------------------------- task 2: classification (pure logic)
 
-record('classify: built-in agent types are skip=true', () => {
-  for (const b of BUILTINS) assert(classify(b).skip === true, `${b} should be skipped`);
+record('classify: INVERTED (v22.14.0) — an unowned harness type renders 🤍 (outside), not skipped', () => {
+  // Glitchtrap: this REPLACES "built-in agent types are skip=true". The BUILTINS
+  // list is deleted; classify() asks onPayroll() instead, and a harness type
+  // that actually ran is shown honestly as a 🤍 (outside) line rather than
+  // dropped. Payroll resolved against a fresh, EMPTY config dir so nothing is
+  // on it — these three are genuinely unowned. See spec §12.
+  const cfg = mkdtempSync(join(tmpdir(), 'otto-state-payroll-'));
+  scratchDirs.push(cfg);
+  for (const t of ['Explore', 'general-purpose', 'Plan']) {
+    const c = classify(t, { configDir: cfg, cwd: cfg });
+    assert(
+      c.outside === true && c.badge === '🤍' && c.role === 'outside' && c.hired === false && !c.skip,
+      `${t} should classify as 🤍 (outside), got ${JSON.stringify(c)}`
+    );
+  }
 });
 
 record('classify: known crew agent gets its badge/name/role', () => {
   const c = classify('bitforge-engineer');
-  assert(c.skip === false && c.badge === '🔩' && c.name === 'Bitforge' && c.role === 'Engineer', 'bitforge-engineer classified wrong');
+  assert(c.outside === false && c.hired === false && c.badge === '🔩' && c.name === 'Bitforge' && c.role === 'Engineer', 'bitforge-engineer classified wrong');
 });
 
 record('classify: plugin-namespaced subagent_type ("robotinc:bitforge-engineer") still matches crew (regression: found via real e2e payload, not synthetic)', () => {
   const c = classify('robotinc:bitforge-engineer');
-  assert(c.skip === false && c.hired === false && c.badge === '🔩' && c.name === 'Bitforge', `namespaced type misclassified: ${JSON.stringify(c)}`);
+  assert(c.outside === false && c.hired === false && c.badge === '🔩' && c.name === 'Bitforge', `namespaced type misclassified: ${JSON.stringify(c)}`);
 });
 
 record('bareType: strips only the robotinc: prefix, leaves other namespaces alone', () => {
@@ -202,9 +220,20 @@ record('bareType: strips only the robotinc: prefix, leaves other namespaces alon
   assert(bareType('Explore') === 'Explore', 'a bare built-in must pass through unchanged');
 });
 
-record('classify: unknown non-built-in gets 🧩 hired-staff marker', () => {
-  const c = classify('db-migrator');
-  assert(c.skip === false && c.badge === '🧩' && c.hired === true && c.name === 'db-migrator', 'hired-staff classification wrong');
+record('classify: INVERTED (v22.14.0) — a type ON the payroll (user\'s own agent) gets 🧩 hired; an unowned one does not', () => {
+  // Glitchtrap: this REPLACES "unknown non-built-in gets 🧩". Under the payroll
+  // rule, 🧩 hired is reserved for a type genuinely ON the payroll — the user's
+  // own agent, or a filed hire. An unowned type is 🤍 (outside), proven above.
+  // Here db-migrator is planted as the user's own agent, so it is hired. Spec §12.
+  const cfg = mkdtempSync(join(tmpdir(), 'otto-state-payroll-'));
+  scratchDirs.push(cfg);
+  mkdirSync(join(cfg, 'agents'), { recursive: true });
+  writeFileSync(join(cfg, 'agents', 'db-migrator.md'), '# db-migrator\n');
+  const c = classify('db-migrator', { configDir: cfg, cwd: cfg });
+  assert(
+    c.hired === true && c.badge === '🧩' && c.outside === false && c.name === 'db-migrator',
+    `on-payroll hired classification wrong: ${JSON.stringify(c)}`
+  );
 });
 
 record('renderLine / keyOfLine round-trip (internal parser, not the LLM reader)', () => {
@@ -455,24 +484,51 @@ record('9h. no .claude dir: local skipped, global still proceeds, no error', () 
 
 // ---------------------------------------------------------------- 9i: built-ins produce no state
 
-record('9i. built-ins (Explore, general-purpose, Plan) produce zero state lines', () => {
+record('9i. INVERTED (v22.14.0) — unowned harness types (Explore, general-purpose, Plan) now WRITE 🤍 (outside) state lines, no longer skipped', () => {
+  // Glitchtrap: assertion INVERTED by design — see spec §12's QA-inversion
+  // warning. The old BUILTINS skip is gone; a harness type that actually ran is
+  // shown honestly as a 🤍 (outside) line. configDir has no payroll, so all
+  // three are unowned.
   const { configDir, projectDir } = freshDirs();
   withClaudeDir(projectDir);
   for (const b of ['Explore', 'general-purpose', 'Plan']) {
     runWith(configDir, configDir, payload({ subagentType: b, description: 'built-in call', text: 'did something', cwd: projectDir }));
   }
-  assert(!existsSync(localPath(projectDir)), 'local file should not exist — only built-ins were called');
-  assert(!existsSync(globalPath(configDir)), 'global file should not exist — only built-ins were called');
+  const lLines = readLines(localPath(projectDir));
+  const gLines = readLines(globalPath(configDir));
+  assert(lLines.length === 3, `expected 3 local (outside) lines, got ${lLines.length}`);
+  assert(gLines.length === 3, `expected 3 global (outside) lines, got ${gLines.length}`);
+  for (const l of lLines) assert(l.includes('🤍') && l.includes('(outside)'), `expected a 🤍 (outside) line, got: ${l}`);
 });
 
 // ---------------------------------------------------------------- 9j: hired staff -> 🧩
 
-record('9j. hired staff (unknown non-built-in) renders with 🧩', () => {
+record('9j. hired staff (a type ON the payroll) renders with 🧩', () => {
+  // v22.14.0: 🧩 hired is now reserved for a type genuinely ON the payroll, so
+  // db-migrator is planted as the user's own agent first (before, ANY unknown
+  // non-built-in was 🧩; now an unowned one is 🤍 (outside) — see H7 below).
   const { configDir, projectDir } = freshDirs();
   withClaudeDir(projectDir);
+  mkdirSync(join(configDir, 'agents'), { recursive: true });
+  writeFileSync(join(configDir, 'agents', 'db-migrator.md'), '# db-migrator\n');
   runWith(configDir, configDir, payload({ subagentType: 'db-migrator', description: '2 migrations', text: 'written', cwd: projectDir }));
   const lines = readLines(localPath(projectDir));
   assert(lines.length === 1 && lines[0].includes('🧩 db-migrator (hired)'), `hired-staff line malformed: ${lines[0]}`);
+});
+
+record('H7 (v22.14.0). an UNOWNED type that runs renders a 🤍 (outside) line, round-trips through keyOfLine, and upserts', () => {
+  // The positive counterpart to 9j: a type with no payroll entry anywhere is
+  // outside, not hired. Proves the (outside) line parses back (keyOfLine falls
+  // back to the raw name) and dedupes on re-touch like any other line.
+  const { configDir, projectDir } = freshDirs();
+  withClaudeDir(projectDir);
+  runWith(configDir, configDir, payload({ subagentType: 'general-purpose', description: 'broad trace', text: 'scanned the tree', cwd: projectDir }));
+  let lines = readLines(localPath(projectDir));
+  assert(lines.length === 1 && lines[0].includes('🤍 general-purpose (outside)'), `outside line malformed: ${lines[0]}`);
+  assert(keyOfLine(lines[0], false) === `general-purpose::${slugify('broad trace')}`, `outside line did not round-trip: ${keyOfLine(lines[0], false)}`);
+  runWith(configDir, configDir, payload({ subagentType: 'general-purpose', description: 'broad trace', text: 'scanned again', cwd: projectDir }));
+  lines = readLines(localPath(projectDir));
+  assert(lines.length === 1 && lines[0].includes('scanned again'), `outside line should upsert to one line, got ${lines.length}: ${JSON.stringify(lines)}`);
 });
 
 // ---------------------------------------------------------------- 9k: cross-process race
@@ -598,11 +654,14 @@ record('H2. async_launched writes the pending marker, with description/subagent_
   assert(typeof marker.ts === 'string' && marker.ts.length > 0, `H2: marker ts missing: ${JSON.stringify(marker)}`);
 });
 
-record('H2b. async_launched: built-in agent types (Explore, general-purpose) write no marker either', () => {
+record('H2b. INVERTED (v22.14.0) — async_launched for an unowned harness type (Explore) now DOES file a marker (so SubagentStop can complete its outside line)', () => {
+  // Glitchtrap: assertion INVERTED by design (spec §12). Unowned types are no
+  // longer skipped, so a background dispatch parks a marker exactly like a
+  // hired or crew dispatch would.
   const { configDir, projectDir } = freshDirs();
   withClaudeDir(projectDir);
   runWith(configDir, configDir, asyncPayload({ subagentType: 'Explore', description: 'x', agentId: 'h2bbuiltin', cwd: projectDir }));
-  assert(!existsSync(markerFile(configDir, configDir, 'h2bbuiltin')), 'H2b: built-in dispatch should not file a marker');
+  assert(existsSync(markerFile(configDir, configDir, 'h2bbuiltin')), 'H2b: an unowned async dispatch should now file a marker');
 });
 
 record('H3. full background lifecycle: dispatch (marker only) -> SubagentStop (one real state line, recovered description, real summary, marker deleted)', () => {
@@ -646,18 +705,22 @@ record('H4. SubagentStop with no marker on file: no write, no crash', () => {
   assert(!existsSync(localPath(projectDir)), 'H4: no marker means no local write');
 });
 
-record('H5. SubagentStop recovering a built-in-typed marker (defensive: should not occur in practice, H2b blocks it) still writes nothing and cleans up', () => {
+record('H5. INVERTED (v22.14.0) — SubagentStop recovering an unowned-typed marker (Explore) now WRITES a 🤍 (outside) line and cleans up', () => {
+  // Glitchtrap: assertion INVERTED by design (spec §12). An unowned type that
+  // actually ran gets an honest (outside) line through the recovery path, not
+  // silence — the whole point is that this work stops being invisible.
   const { configDir, projectDir } = freshDirs();
   withClaudeDir(projectDir);
   plantMarker(configDir, configDir, 'h5builtinmarker', {
-    description: 'should not render',
+    description: 'harness work',
     subagent_type: 'Explore',
     cwd: projectDir,
     ts: new Date().toISOString(),
   });
-  runSubagentStop(configDir, configDir, subagentStopPayload({ agentId: 'h5builtinmarker', agentType: 'Explore', text: 'irrelevant' }));
-  assert(!existsSync(localPath(projectDir)), 'H5: built-in-typed marker must not produce a state line');
-  assert(!existsSync(markerFile(configDir, configDir, 'h5builtinmarker')), 'H5: stale/invalid marker should still be cleaned up');
+  runSubagentStop(configDir, configDir, subagentStopPayload({ agentId: 'h5builtinmarker', agentType: 'Explore', text: 'did a broad scan' }));
+  const lLines = readLines(localPath(projectDir));
+  assert(lLines.length === 1 && lLines[0].includes('🤍') && lLines[0].includes('(outside)'), `H5: expected a 🤍 (outside) line, got ${JSON.stringify(lLines)}`);
+  assert(!existsSync(markerFile(configDir, configDir, 'h5builtinmarker')), 'H5: marker should be consumed after the write');
 });
 
 record('H6. foreground path (status "completed") still upserts exactly as before the hotfix -- no marker involved', () => {
