@@ -17,6 +17,7 @@
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { detectBuiltinNameList } from './no-builtin-list.mjs';
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '..');
 const errors = [];
@@ -621,12 +622,34 @@ if (commands.includes('otto-publish.md')) fail('commands/otto-publish.md is main
   // otto-goal-lib.mjs (a shared library, never itself registered in
   // hooks.json), otto-goal-compact.mjs (SessionStart/compact), and
   // otto-goal-audit.mjs (PostToolUse, second entry under "Task").
+  // v22.14.0 adds otto-payroll.mjs (the PreToolUse payroll gate,
+  // docs/spec-payroll-rule-22.14.0.md).
   const EXPECTED_HOOK_FILES = [
     'hooks.json', 'otto-trace.mjs', 'otto-state.mjs', 'otto-facts.mjs',
     'otto-goal-lib.mjs', 'otto-goal-compact.mjs', 'otto-goal-audit.mjs',
+    'otto-payroll.mjs',
   ];
   const extra = hookFiles.filter((f) => !EXPECTED_HOOK_FILES.includes(f));
   if (extra.length) fail(`unexpected files in hooks/: ${extra.join(', ')} — a new hook is a new runtime dependency; see README`);
+
+  // v22.14.0 — the inverted no-name-list gate (docs/spec-payroll-rule-22.14.0.md
+  // §8). NO hardcoded set/array of built-in agent-type names may exist in
+  // hooks/*.mjs. This is NOT a check against Anthropic's list (there is none to
+  // check against, and that absence is the entire point) — it is a check that
+  // no such list was helpfully RE-ADDED after the payroll rule deleted the old
+  // `BUILTINS` const. A future edit that revives it "for clarity" — with
+  // today's names, missing the next one — would pass every other gate and
+  // silently reintroduce the exact rot this build removes; this fails it in CI.
+  // Detector single-sourced in scripts/no-builtin-list.mjs so N9 tests the
+  // identical rule in both directions.
+  for (const hookFile of hookFiles.filter((f) => f.endsWith('.mjs'))) {
+    if (detectBuiltinNameList(read(`hooks/${hookFile}`))) {
+      fail(`hooks/${hookFile}: contains a hardcoded built-in agent-type name list (a BUILTINS-style Set/array) — `
+         + `the payroll rule deleted exactly this so the design survives Claude Code upgrades without a code change. `
+         + `Do not re-add it; onPayroll() recognizes the payroll by membership, never the harness by name. See `
+         + `docs/spec-payroll-rule-22.14.0.md §8.`);
+    }
+  }
   const trace = read('hooks/otto-trace.mjs');
   if (VS16.test(trace)) fail('hooks/otto-trace.mjs: contains a U+FE0F variation-selector emoji');
   if (/Level[- ]?2|Operator'/.test(trace)) fail('hooks/otto-trace.mjs: personal tier leaked in');
@@ -659,7 +682,8 @@ if (commands.includes('otto-publish.md')) fail('commands/otto-publish.md is main
   const goalAudit = goalFiles['hooks/otto-goal-audit.mjs'];
   const hooks = JSON.parse(read('hooks/hooks.json'));
   const events = Object.keys(hooks.hooks || {});
-  const ALLOWED_EVENTS = new Set(['SessionStart', 'SubagentStop', 'PostToolUse']);
+  // v22.14.0 adds PreToolUse (the payroll gate, otto-payroll.mjs).
+  const ALLOWED_EVENTS = new Set(['SessionStart', 'SubagentStop', 'PostToolUse', 'PreToolUse']);
   const badEvents = events.filter((e) => !ALLOWED_EVENTS.has(e));
   if (badEvents.length) fail(`hooks.json wires an unreviewed event: ${badEvents.join(', ')} (allowed: ${[...ALLOWED_EVENTS].join(', ')})`);
   if (!events.includes('SubagentStop')) fail('hooks.json is missing the SubagentStop trace hook');
@@ -749,6 +773,44 @@ if (commands.includes('otto-publish.md')) fail('commands/otto-publish.md is main
            + 'docs/spec-goal-contract.md §6.1');
       }
     }
+  }
+
+  // PreToolUse (otto-payroll.mjs, matcher "Task"): v22.14.0's payroll gate,
+  // docs/spec-payroll-rule-22.14.0.md §4. Same working shape every other hook
+  // here uses — matcher "Task" (the delivered tool_name is "Agent", a fact the
+  // hook script itself gates on), "type": "command", a bounded timeout. Locked
+  // so a future "helpful" edit toward the empirically-never-fires "script" form
+  // (see docs/hook-events.md) or a stray matcher trips CI instead of shipping
+  // a gate that silently never runs.
+  const payrollHook = existsSync(join(REPO, 'hooks/otto-payroll.mjs'));
+  if (events.includes('PreToolUse')) {
+    let sawPayroll = false;
+    for (const entry of hooks.hooks.PreToolUse || []) {
+      if (entry.matcher !== 'Task') {
+        fail(`hooks.json: PreToolUse matcher is "${entry.matcher}", must be "Task" — the only matcher string for `
+           + `the Task tool (the delivered event's tool_name is "Agent", which the hook itself gates on; see `
+           + `docs/hook-events.md)`);
+      }
+      for (const h of entry.hooks || []) {
+        if (h.type !== 'command') {
+          fail(`hooks.json: PreToolUse hook has "type": "${h.type}" — must be "command" ("script" was tried `
+             + `elsewhere in this file and empirically never fires; see docs/hook-events.md)`);
+        }
+        if (!(h.timeout > 0 && h.timeout <= 10)) {
+          fail(`hooks.json: PreToolUse timeout is ${h.timeout}, expected a small bounded number (<=10s) — a `
+             + `dispatch gate must never hang the Task tool`);
+        }
+        if (h.command === 'node' && (h.args || []).some((a) => /otto-payroll\.mjs$/.test(a))) sawPayroll = true;
+      }
+    }
+    if (payrollHook && !sawPayroll) {
+      fail('hooks.json: PreToolUse is wired but does not invoke node on hooks/otto-payroll.mjs — the payroll '
+         + 'gate ships as a file but is never registered, so it silently never runs. See '
+         + 'docs/spec-payroll-rule-22.14.0.md §4.');
+    }
+  } else if (payrollHook) {
+    fail('hooks.json: hooks/otto-payroll.mjs ships but no PreToolUse event is wired — the payroll gate would '
+       + 'never fire. See docs/spec-payroll-rule-22.14.0.md §4.');
   }
 
   // The SessionStart hook is the one place a regression could silently smuggle

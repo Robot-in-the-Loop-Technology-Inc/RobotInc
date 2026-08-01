@@ -71,6 +71,12 @@ import {
 import { join, basename } from 'node:path';
 import { homedir } from 'node:os';
 import { pathToFileURL } from 'node:url';
+// v22.14.0: the payroll predicate. classify() uses it to tell a hired 🧩 line
+// (the user's own agent, or a filed hire) from a 🤍 (outside) line (a harness
+// tool that ran anyway — via the gate's second-attempt escape hatch, or
+// fail-open). This REPLACES the old hardcoded BUILTINS name list; see
+// hooks/otto-payroll.mjs and docs/spec-payroll-rule-22.14.0.md.
+import { onPayroll } from './otto-payroll.mjs';
 
 // [badge, name, role] — identical map to hooks/otto-trace.mjs. Otto 🧰 (the
 // main thread) never appears here; he is never dispatched as a Task.
@@ -91,14 +97,14 @@ const ROBOTS = {
 };
 const NAME_TO_ID = Object.fromEntries(Object.entries(ROBOTS).map(([id, [, name]]) => [name, id]));
 
-// Built-in Claude Code agent types produce NO state line — they are not the
-// crew and not hired staff, they are the harness's own tools. List sourced
-// from the v22.8.0 design task (TASKS.md task 1); only Explore and
-// general-purpose were independently re-verified in the spike that gated this
-// build. Plan, claude and statusline-setup are taken on the design doc's word.
-// An unlisted future built-in fails safe: it renders as a 🧩 hired-staff line
-// instead of vanishing, which is a cosmetic wart, never a crash.
-const BUILTINS = new Set(['Explore', 'general-purpose', 'Plan', 'claude', 'statusline-setup']);
+// v22.14.0 DELETED the hardcoded BUILTINS name list that used to live here.
+// It was the exact rot the payroll rule removes: a maintained list of
+// Anthropic's built-in agent-type names that (a) mis-coded an unlisted future
+// built-in as a 🧩 hired-staff line — the org chart calling a harness tool one
+// of the human's own employees — and (b) had to be edited every time Anthropic
+// shipped another one. classify() now asks onPayroll() instead (no name list
+// anywhere), and an unowned type that actually ran renders honestly as a
+// 🤍 (outside) line rather than being skipped. See docs/spec-payroll-rule-22.14.0.md.
 
 // ---------------------------------------------------------------------------
 // NO CONTENT INSPECTION. NO CLEAR PATH. This is deliberate, not an omission.
@@ -211,20 +217,37 @@ function bareType(subagentType) {
   return subagentType.replace(/^robotinc:/, '');
 }
 
-// Crew map lookup, or hired-staff 🧩. Never returns null — every non-built-in
-// subagent_type gets a line, known or not.
-function classify(subagentType) {
+// Three-way classification, never null — every dispatched subagent_type that
+// reaches this hook actually RAN, so every one gets a line:
+//   - crew (ROBOTS)                         → its own badge/name/role
+//   - on payroll but not crew               → 🧩 hired staff (the user's own
+//                                             agent, or a filed hire)
+//   - unowned (a harness tool)              → 🤍 (outside)
+// The 🤍 case is the v22.14.0 change: the payroll gate denies an unowned
+// dispatch once and lets the second attempt (or a fail-open) through, so by
+// the time it reaches THIS hook it has genuinely run and deserves an honest,
+// outside-the-payroll line — no longer silently skipped, no longer mis-badged
+// 🧩. `opts` carries { configDir, cwd } so onPayroll reads the right tree;
+// the crew branch returns before onPayroll is ever consulted, so a crew
+// lookup stays pure and I/O-free. On the rare fail-open (a readdir error),
+// onPayroll returns true and an unowned type renders 🧩 rather than 🤍 — a
+// cosmetic wart on a transient error, never a crash. See hooks/otto-payroll.mjs.
+function classify(subagentType, opts = {}) {
   const bare = bareType(subagentType);
-  if (BUILTINS.has(bare)) return { skip: true };
   const crew = ROBOTS[bare];
   if (crew) {
     const [badge, name, role] = crew;
-    return { skip: false, badge, name, role, hired: false };
+    return { badge, name, role, hired: false, outside: false };
   }
-  // Hired-staff keep their RAW id (unstripped) — a third-party plugin's own
-  // namespace prefix is real, useful information for a 🧩 line; only this
-  // plugin's own "robotinc:" prefix is the false signal being corrected here.
-  return { skip: false, badge: '🧩', name: subagentType, role: null, hired: true };
+  // Hired-staff and outside lines both keep the RAW id (unstripped) — a
+  // third-party plugin's own namespace prefix, or a bare built-in name, is
+  // real information for the line; only this plugin's own "robotinc:" prefix
+  // is the false signal bareType() corrects, and a crew member never reaches
+  // this far.
+  if (onPayroll(subagentType, opts)) {
+    return { badge: '🧩', name: subagentType, role: null, hired: true, outside: false };
+  }
+  return { badge: '🤍', name: subagentType, role: 'outside', hired: false, outside: true };
 }
 
 function renderLine({ project, badge, name, role, description, summary, date, tagged }) {
@@ -530,8 +553,8 @@ function handlePostToolUse(payload, env, home) {
   const subagentType = payload.tool_input?.subagent_type;
   if (!subagentType) return;
 
-  const cls = classify(subagentType);
-  if (cls.skip) return;
+  const cwd = payload.cwd || process.cwd();
+  const cls = classify(subagentType, { configDir: configDirOf(env, home), cwd });
 
   if (payload.tool_response?.status === 'async_launched') {
     writePendingMarker(payload, subagentType, env, home);
@@ -541,7 +564,6 @@ function handlePostToolUse(payload, env, home) {
   const description = payload.tool_input?.description || '(untitled)';
   const finalText = extractText(payload.tool_response?.content);
   const summary = summarize(finalText); // verbatim (truncated) — no content inspection, no clear path
-  const cwd = payload.cwd || process.cwd();
 
   writeStateLines({ subagentType, cls, description, summary, cwd, env, home });
 }
@@ -564,15 +586,11 @@ function handleSubagentStop(payload, env, home) {
     return;
   }
 
-  const cls = classify(subagentType);
-  if (cls.skip) {
-    deletePendingMarker(path);
-    return;
-  }
+  const cwd = marker.cwd || payload.cwd || process.cwd();
+  const cls = classify(subagentType, { configDir: configDirOf(env, home), cwd });
 
   const description = marker.description || '(untitled)';
   const summary = summarize(payload.last_assistant_message || '');
-  const cwd = marker.cwd || payload.cwd || process.cwd();
 
   writeStateLines({ subagentType, cls, description, summary, cwd, env, home });
   deletePendingMarker(path);
@@ -620,7 +638,9 @@ if (isMainModule()) {
 }
 
 // Exported for tests only — the hook itself never imports these from outside.
+// BUILTINS is gone as of v22.14.0 (the payroll rule deleted the hardcoded
+// name list); classify() now reaches onPayroll() instead.
 export {
   slugify, extractText, summarize, classify, bareType, renderLine, keyOfLine, configDirOf,
-  isPersonaRoot, CAP, BUILTINS, ROBOTS, sanitizeAgentId, pendingDir, markerPath,
+  isPersonaRoot, CAP, ROBOTS, sanitizeAgentId, pendingDir, markerPath,
 };

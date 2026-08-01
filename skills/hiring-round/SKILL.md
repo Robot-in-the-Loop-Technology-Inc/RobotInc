@@ -67,6 +67,12 @@ snapshot** — the whole reason that trigger fires is that the payroll changed s
 - `<config>/settings.json` — `hooks`, `mcpServers`, `permissions`
 - other installed plugins (`<config>/plugins/`)
 
+**1b — the unowned sightings log.** After the walk, also read `<config>/otto-unowned.log` if present. The
+payroll gate (`hooks/otto-payroll.mjs`) writes one entry there per built-in agent type Otto reached for and
+was denied — a harness tool that did work no department owns. Each is a candidate the same way an unfiled
+agent file is: surface it in the same report, not a separate one. Absent or empty is the normal case — a
+genuinely new harness tool is rare.
+
 **Empty payroll is not a failure.** Most users have nothing here. One line —
 *"Nothing on the payroll yet — clean org chart, the crew's all yours."* — and move on. Skip straight to
 writing `org: { "status": "none-found" }` (step 6). Do not interrogate a brand-new user about agents they
@@ -113,10 +119,17 @@ fire on `Edit`.
 > Switchboard's private tool: Bitforge uses it, Sonar uses it, the whole floor uses it. Switchboard
 > *administers the connection*. Mark it `admin` and move on.
 
-**Record the `kind` alongside the department** — `agent | skill | command | hook | mcp`. The human is not
-looking at an inventory, they are looking at **their own org chart**, and *"a skill of mine is filed under
+**Record the `kind` alongside the department** — `agent | skill | command | hook | mcp | builtin`. The human is
+not looking at an inventory, they are looking at **their own org chart**, and *"a skill of mine is filed under
 Marketing"* only makes sense if they can see that it is a skill. Otto's card renders this column; it cannot
-invent it.
+invent it. (`builtin` is one filed value on this same enum, not a new field — it tags a sighting from the
+unowned log, i.e. a harness agent type, so the org chart can show it honestly.)
+
+**A `builtin` sighting lands at low confidence almost every time, by construction** — a harness agent type has
+no `description:` frontmatter, no `name:`, no body text to keyword-match, so signals 2–5 above are simply
+unavailable for it. That is not a bug to fix here: the standing rule (*anything decided only at low confidence
+gets asked about, never assumed*) already produces the right behaviour — ask the human what a bare `Explore`
+or `general-purpose` sighting was for, exactly the same as any other low-confidence asset.
 
 ### Say what filing actually does — nothing more
 
@@ -190,6 +203,13 @@ before proposing a single `deny` line, in this pass and in step 3 of `commands/o
 `prefer` must be earned: high confidence, a nameable trigger in ≤8 words, and an explicit yes. Cap at **12**
 — a user with 50 agents doesn't get 50 hot routes, they get the dozen that most clearly beat a stock robot;
 the rest sit in the cold file as `overflow`.
+
+**For a `kind: builtin` sighting, `prefer` is the ONLY verb that puts it on the payroll.** It is what flips
+the gate from denying that harness type to allowing it, in every future session. `ignore` and the unset
+default both leave it unowned *on purpose*: the sighting sits cold and the gate keeps denying, forever, until
+the human says `prefer` — the reversible default, so nothing about a harness tool reaches the payroll without
+an explicit yes. An ordinary hired agent is the opposite: being filed under a department at all is what
+"hired" already means, so **any** verb counts for it. The `prefer`-only restriction is a built-in's alone.
 
 ### 5. Report as an org chart, then get a yes
 

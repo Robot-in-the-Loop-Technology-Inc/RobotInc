@@ -1,5 +1,30 @@
 # Changelog
 
+## 22.14.0 — 2026-07-25
+
+**The payroll rule — dispatch is gated to the crew, the user's own staff, or the filed. A harness tool Otto reaches for is denied once with the owning department named, then allowed on the second attempt.**
+
+### The problem
+
+Otto sometimes dispatched Claude Code's own built-in agent types (`Explore`, `general-purpose`, …) for exploratory work with no department involved: no badge, no `↳` relay line, no `otto-state.md` entry. Worse, `otto-state.mjs`'s old hardcoded `BUILTINS` name list actively **mis-coded** an unlisted future built-in as a 🧩 hired-staff line — the org chart calling a harness tool one of the human's own employees.
+
+### The fix — one machine-evaluable predicate, no list of built-in names anywhere
+
+`onPayroll()` (`hooks/otto-payroll.mjs`, new): a dispatch target is on the payroll iff it is **(1)** a stock robot, **(2)** one of the user's own agents (user- or project-level), or **(3)** filed in `otto-org.json` — a real hired agent at any routing verb, a built-in **only** with an explicit `prefer`. Everything else is *unowned*: **denied once per session** at `PreToolUse` with a ≤80-token reason naming the owning department, then **allowed on the second attempt** as an escape hatch. That second call is the future-proofing mechanism — a genuinely new Anthropic capability no department covers is never walled off, it just takes two calls until it is filed `prefer`.
+
+**No list of built-in names exists anywhere in the design**, which is what lets it survive a Claude Code upgrade that ships an eighth built-in with zero code changes. `scripts/validate.mjs` gates the *absence* of such a list in `hooks/*.mjs` (the inverted no-name-list gate).
+
+### What changed
+
+- **`hooks/otto-payroll.mjs`** (new) — `PreToolUse` gate, matcher `"Task"` (delivered `tool_name` is `"Agent"`), fails **open** on any error (a gate that can brick the Agent tool is worse than the gap it closes). Session-scoped first/second tracking (`<config>/.otto-payroll-seen.json`, pruned 48h/50 sessions) and a sighting log (`<config>/otto-unowned.log`, one entry per distinct type, cap 20).
+- **`hooks/otto-state.mjs`** — the hardcoded `BUILTINS` list is **deleted**; `classify()` asks `onPayroll()` instead. An unowned type that actually ran now renders honestly as a 🤍 `(outside)` line rather than being silently skipped or mis-badged 🧩.
+- **`agents/otto-foreman.md`** — a harness tool is not a delegate; read the deny, route to the named department; the second attempt is confirmation, not a habit.
+- **`skills/hiring-round/SKILL.md`** — reads the sightings log, files a built-in sighting under the existing flow (new `kind: "builtin"` value on the existing enum; `prefer`-only reaches the payroll for a built-in).
+- **`scripts/validate.mjs`** — the inverted no-name-list gate, plus `PreToolUse` wired into `ALLOWED_EVENTS`, `otto-payroll.mjs` into `EXPECTED_HOOK_FILES`, and a `PreToolUse` block-shape gate.
+- **`scripts/test-otto-payroll.mjs`** (new, N1–N10) and inverted assertions in `scripts/test-otto-state.mjs` (a built-in that runs now produces an `(outside)` line — expected, not a regression).
+
+**Net always-on cost: +~90 tokens** (the `otto-foreman.md` insert, in the cached prefix; nothing in the always-on registry). The gate costs 0 tokens on an on-payroll dispatch and ≤80 tokens once per unowned type per session.
+
 ## 22.13.0 — 2026-07-22
 
 **Spend report — honest business activity report with proportionality audit, surfaces crew per-robot cost and flags outlier runs.**

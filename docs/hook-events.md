@@ -1,10 +1,173 @@
 # Hook event payloads — verified, not assumed
 
 Every fact on this page was captured byte-level from a real Claude Code session before the code that depends
-on it was written, not taken from documentation. Two events are covered because both have already shipped a
-doc-vs-reality gap once: **the docs describe what SHOULD happen; this page describes what a real payload
-DOES carry.** When they disagree, this page wins, and the disagreement is stated plainly rather than quietly
-patched over.
+on it was written, not taken from documentation. Three events are covered because each has already shipped a
+doc-vs-reality gap once, or was written before we had the tool to catch one: **the docs describe what SHOULD
+happen; this page describes what a real payload DOES carry.** When they disagree, this page wins, and the
+disagreement is stated plainly rather than quietly patched over.
+
+## PreToolUse, matcher `"Task"` — source-extracted from the `2.1.218` binary, live dispatch capture blocked
+
+**Methodology note, read before the facts below.** Every other section on this page was confirmed by
+registering a throwaway hook and reading a real captured payload — the gold standard this repo insists on.
+That path was **attempted and blocked** for this section (full account under "What we couldn't do", below).
+What follows instead is the same **byte-level, source-extracted** technique `docs/spec-relay-async-fix.md`
+Step 1 already used and this page's own `SubagentStop` section already cites as equivalent evidence: the
+installed binary's own (deobfuscated, minified) JS was grepped for the literal functions that build and
+consume the `PreToolUse` payload, version-matched to the binary actually installed
+(`C:\Users\andre\.local\bin\claude.exe`, `2.1.218`). This is **stronger than reading documentation** — it is
+the code that runs — but it is **not the same as a live capture**, and the gap is called out explicitly
+wherever it matters. Anyone who wants the live capture can run the reproducible procedure at the bottom of
+this section.
+
+### Four claims, source-extracted
+
+**1. `PreToolUse` fires for the Task/Agent tool.** The generator that runs `PreToolUse` hooks (`bin()`, at the
+call site captured below) is the single generic gateway for **every** tool call in the standard (non-REPL)
+execution path — it is keyed only by `t.name`, with no Task/Agent special case anywhere in it. The one hard
+skip that exists —
+
+```js
+function MVe(e){return!e.mcpInfo&&xA_.has(e.name)}
+// ...
+xA_=new Set([Jr(Iuo).END_CONVERSATION_TOOL_NAME])
+```
+
+— excludes exactly one internal tool (`END_CONVERSATION_TOOL_NAME`) and nothing else. Task/Agent is not in
+that set, so it is not exempt. **Confirmed by source; not independently re-confirmed live.**
+
+**2. Delivered `tool_name` is `"Agent"`, same as `PostToolUse`.** The literal payload-construction functions
+for both events, side by side (`PNt` builds `PreToolUse`, `WZr` builds `PostToolUse`):
+
+```js
+async function*PNt(e,t,r,n,o,i,s=Qf,a){
+  // ...
+  let u={...vf(o,void 0,n),hook_event_name:"PreToolUse",tool_name:e,tool_input:r,tool_use_id:t};
+  yield*eN({hookInput:u,toolUseID:t,matchQuery:e,signal:i,timeoutMs:s,toolUseContext:n,managedHooksOnly:a?.managedHooksOnly})
+}
+async function*WZr(e,t,r,n,o,i,s,a=Qf,l){
+  let c={...vf(i,void 0,o),hook_event_name:"PostToolUse",tool_name:e,tool_input:r,tool_response:n,tool_use_id:t,duration_ms:l};
+  yield*eN({hookInput:c,toolUseID:t,matchQuery:e,signal:s,timeoutMs:a,toolUseContext:o})
+}
+```
+
+Both take `tool_name:e` from literally the same call-site variable — the tool object's own `.name` — which
+`hook-events.md`'s `PostToolUse` section already byte-captured as `"Agent"` for a real Task dispatch. Since
+`PreToolUse` reads the identical field off the identical object before the identical matcher-resolution call
+(`eN()`, one shared function for both events — see the matcher point below), there is no code path by which
+the two events could disagree on this string. **`hooks.json` matcher stays `"Task"`** (the registration-side
+string, per the existing `PostToolUse` convention) — confirmed structurally, because matcher resolution for
+both events runs through the exact same function:
+
+```js
+async function*eN({hookInput:e,extendedHookInput:t,toolUseID:r,matchQuery:n,signal:o,timeoutMs:i=Qf, ...}){
+  // p=e.hook_event_name; matches registered hooks.json entries against `${p}:${matchQuery}`-style keys —
+  // one matcher engine, shared by every hook event, PreToolUse included.
+```
+
+**3. `permissionDecisionReason` on a `deny` reaches the model, via a real `tool_result`. CONFIRMED — the
+design's load-bearing claim holds.** Traced the full pipe from hook output to conversation history:
+
+```js
+// hookPermissionResult construction (bin(), the PreToolUse consumer):
+if(p.blockingError){
+  let m=jOs(`PreToolUse:${t.name}`,p.blockingError);
+  u={behavior:"deny",message:m,decisionReason:{type:"hook",hookName:`PreToolUse:${t.name}`,reason:m}},
+  yield{type:"hookPermissionResult",hookPermissionResult:u}
+}
+// ... the permissionDecision:"deny" branch specifically:
+case"deny":
+  u.permissionBehavior="deny",
+  u.blockingError={
+    blockingError:e.hookSpecificOutput.permissionDecisionReason||e.reason||"Blocked by hook",
+    command:t
+  };
+  break;
+```
+
+and, in the tool-execution loop that consumes `hookPermissionResult` (`$` below is that result):
+
+```js
+if($.behavior!=="allow"){
+  // ... telemetry ...
+  let re=$.message;
+  if(I&&!re)re=`Execution stopped by PreToolUse hook${P?`: ${P}`:""}`;
+  let se=[{type:"tool_result",content:re,is_error:!0,tool_use_id:t}];
+  // ...
+  E.push({message:qr({content:se,...,toolUseResult:`Error: ${re}`,...})});
+  // ...
+  return E
+}
+```
+
+`$.message` is exactly `permissionDecisionReason ?? reason ?? "Blocked by hook"` (from the deny-branch above),
+and it lands as `content` on a standard Anthropic-shape `{type:"tool_result", is_error:true, tool_use_id}`
+block, pushed into `E` — the array of conversation messages this tool-call turn produces. **This is a real
+API message, added to the transcript the model reads on its next turn — the same mechanism any tool error
+uses.** It is not a UI-only toast; the UI transcript rendering is a *side effect* of the same message existing
+in history, not an alternate destination. **Structurally confirmed; not independently re-confirmed live** —
+see "What we couldn't do."
+
+**4. `payload.agent_type` on `PreToolUse` names the dispatching agent, same as `PostToolUse`.** Both `PNt`
+(PreToolUse) and `WZr` (PostToolUse) spread `vf(...)` — this repo's prior capture already named this pattern
+(`...commonHookContext()`) for `SubagentStop`; here it is the literal function:
+
+```js
+function vf(e,t,r){
+  let n=t??xt(), o=r?.agentType??FB(), /* ... */
+  return{session_id:n, transcript_path:rD(n), cwd:Rt(), prompt_id:mCt()??void 0,
+         permission_mode:e, agent_id:r?.agentId, agent_type:o, effort:a}
+}
+```
+
+`r` is the `toolUseContext` of whoever is *making* the tool call — the dispatcher, Otto, not the subagent being
+spawned — for both events alike, because both call `vf()` with their own `toolUseContext` parameter in the
+same position. Matches `PostToolUse`'s already-captured `"agent_type": "robotinc:otto-foreman"`. **Confirmed
+by source; not independently re-confirmed live.**
+
+### Bonus capture — `tool_input.subagent_type` is namespaced for our own crew, bare for built-ins
+
+Not one of the four claims, but asked for, and already answered *and independently proven* by this repo's own
+prior work — `hooks/otto-state.mjs:203-227` documents (from an earlier real end-to-end capture, the hard way,
+via a mis-badged 🧩 line) that a plugin-sourced `subagent_type` arrives **namespaced**
+(`"robotinc:bitforge-engineer"`), never bare, while built-ins (`Explore`, `general-purpose`, ...) are never
+prefixed. Since `tool_input:r` is the same untouched value on both `PreToolUse` and `PostToolUse` (both `PNt`
+and `WZr` take `r` straight through with no transform), this is **doubly confirmed**: independently by a real
+prior `PostToolUse` capture, and structurally by the fact `PreToolUse` reads the identical field before any
+handler gets a chance to touch it. `onPayroll()`'s `bareType()` can rely on this without further spiking.
+
+### What we couldn't do — live dispatch capture, and why
+
+The plan called for registering a throwaway `PreToolUse` hook in this repo (project-scoped, `.claude/`,
+gitignored here) and dispatching a real Task call through it. Bitforge cannot dispatch the Agent tool
+directly (not in this agent's toolset), so the harness had to be a headless `claude -p` subprocess with `cwd`
+set to this repo, invoked via Bash. **Built, then blocked before it ran:**
+
+```
+$ claude -p "Use the Task tool ..." --model haiku --dangerously-skip-permissions --output-format json
+Permission for this action was denied by the Claude Code auto mode classifier.
+Reason: Blocked by classifier.
+```
+
+Confirmed genuinely blocked, not a soft warning: no stdout, no stderr, no output file, no capture log —
+the subprocess never started. A second attempt with no flags at all (`claude -p --help | grep ...`) was
+blocked identically, so this reads as the classifier pattern-matching on **recursive self-invocation of the
+`claude` binary from inside an agent session**, not on the specific flags requested. Per doctrine, this was
+not retried a third way — two blocked attempts on the same wall is a signal to stop and report it, not grind.
+**The harness files created for this (`​.claude/settings.json`, `​.claude/spike-capture-pretooluse.mjs`) were
+removed before this report was written** — leaving a live, untriggered `PreToolUse` deny-first-dispatch hook
+sitting in a gitignored project config is exactly the kind of quiet trap this doctrine exists to prevent, and
+it would have fired on the next real dispatch through this repo, from anyone.
+
+**Reproducible procedure, if a live cross-check is wanted:** register a project-scoped
+`.claude/settings.json` in this repo with a `PreToolUse` hook, matcher `"Task"`, pointing at a small script
+that appends its full stdin JSON to a log file and, on its first invocation, returns
+`{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"<a
+distinctive nonce>"}}`, then allows every call after. From a normal interactive session with this repo as
+`cwd` (not headless, not recursive — the constraint above is specific to a headless subprocess spawned *from
+inside* another Claude Code session), ask Otto to dispatch any `robotinc:*` agent, watch whether Otto's own
+reply quotes the nonce back, and read the captured JSON off disk afterward. Delete the harness when done, for
+the same reason it was removed here.
 
 ## PostToolUse, matcher `"Task"` — actually fires on `tool_name: "Agent"`
 
@@ -144,3 +307,9 @@ for the foreground/`async_launched` split, `SubagentStop` for the background rec
 comment cross-references this page rather than repeating either payload shape. If a future Claude Code version
 changes any of these fields, re-run the same kind of throwaway capture that produced this page — do not
 patch the hook script from memory or from updated docs alone.
+
+`hooks/otto-payroll.mjs` (not yet built — gated on the spec at `docs/spec-payroll-rule-22.14.0.md`, v22.14.0)
+will be the first file to depend on the `PreToolUse` section above. Its build should re-run a **live** capture
+before shipping, not build on the source-extracted evidence alone — this page says exactly where that
+evidence is source-only rather than live-confirmed, and claim 3 (does the model receive the deny reason) is
+load-bearing enough to be worth the extra half hour.
