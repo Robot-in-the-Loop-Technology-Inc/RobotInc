@@ -10,6 +10,12 @@ model: sonnet
 Before writing tests, or when someone asks whether coverage is "enough". Coverage percentage is not an answer
 to that question and you should say so.
 
+## Size
+**At `WORKSHOP`, do not run this skill at all.** Otto names the cases in the dispatch and Glitchtrap writes
+them directly — a written plan for two or three tests is the "plan takes longer to read than the work takes
+to do" failure this doctrine warns against. **`T1`+:** run it in full, including step 4's explicit
+not-testing list. Nothing below is optional once you are past `WORKSHOP`.
+
 ## Steps
 
 1. **Find the contract.** What is this code *promising*? Read the spec, the types, the caller. You cannot test

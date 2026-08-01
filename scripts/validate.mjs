@@ -18,6 +18,7 @@ import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { detectBuiltinNameList } from './no-builtin-list.mjs';
+import { findUnboundedLoops } from './no-unbounded-loop.mjs';
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '..');
 const errors = [];
@@ -547,12 +548,8 @@ if (naked.length) fail(`robots with no skills (a department without tools is a c
 // both present.
 {
   const CORE_LESSON = 'A scary finding raises the tier of THAT case — never the default tier of every case after it.';
-  const otto = read(`agents/${MAIN_THREAD}`);
   const doctrine = existsSync(join(REPO, 'docs/doctrine.md')) ? read('docs/doctrine.md') : '';
-  if (!otto.includes(CORE_LESSON)) {
-    fail(`agents/${MAIN_THREAD}: missing the rigor-tiers core lesson sentence verbatim -- it must read `
-       + `"${CORE_LESSON}"`);
-  }
+  for (const f of agentFiles) if (!read(`agents/${f}`).includes(CORE_LESSON)) fail(`agents/${f}: missing the rigor-tiers core lesson sentence verbatim -- it must read "${CORE_LESSON}"`);
   if (doctrine && !doctrine.includes(CORE_LESSON)) {
     fail(`docs/doctrine.md: missing the rigor-tiers core lesson sentence verbatim, or it has drifted from `
        + `agents/${MAIN_THREAD}'s copy -- must read "${CORE_LESSON}"`);
@@ -588,6 +585,41 @@ for (const d of skillDirs) {
   if (otto.length > CEILING) {
     fail(`agents/${MAIN_THREAD}: ${otto.length} chars exceeds the G9 size ratchet (${CEILING}) -- `
        + `this file is billed every turn; trim it instead of raising the ceiling`);
+  }
+}
+
+// ------------------------------------------- G4: no unbounded loop language in any prompt
+// v22.15.0 Stage 3 (docs/spec-dials-contract-22.15.0.md §8). The rigor tiers
+// (WORKSHOP/T1/T2/T3) exist so a robot always has an answer to "how much is
+// enough" — a raw "run it until clean" or a bare "100×" instead of a
+// tier-scaled count either grinds forever or silently runs T3 rigor when
+// Otto dispatched WORKSHOP. Detector single-sourced in
+// scripts/no-unbounded-loop.mjs so this scan and
+// scripts/test-no-unbounded-loop.mjs's negative test apply the identical
+// rule (see that file's header for exactly what is and is not flagged).
+//
+// KNOWN, NAMED, NOT YET FIXED: two pre-existing hits, allowlisted by exact
+// file+line so this can never silently grow into a real exemption mechanism.
+// The gate is fully LIVE for every other file already — a new violation
+// anywhere else fails CI today.
+{
+  const G4_ALLOWLIST = new Set([
+    // skills/scaffold-service/SKILL.md:33's "re-run until clean" — found
+    // while building this gate; not one of the six skills Stage 3 owns, so
+    // flagged rather than fixed here (lane discipline). A future dispatch
+    // should tier-scale it the same way flake-hunter and debug-harness were.
+    'skills/scaffold-service/SKILL.md:33',
+  ]);
+  const G4_TARGETS = [
+    ...agentFiles.map((f) => `agents/${f}`),
+    ...skillDirs.map((d) => `skills/${d}/SKILL.md`),
+  ];
+  for (const p of G4_TARGETS) {
+    for (const hit of findUnboundedLoops(read(p))) {
+      if (G4_ALLOWLIST.has(`${p}:${hit.line}`)) continue;
+      fail(`${p}:${hit.line}: unbounded-iteration language "${hit.phrase}" with no tier word `
+         + `(WORKSHOP/T1/T2/T3) or explicit numeric cap within ~200 chars — see scripts/no-unbounded-loop.mjs`);
+    }
   }
 }
 

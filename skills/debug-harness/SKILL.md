@@ -13,6 +13,13 @@ The user is wearing the **Engineer hat** and reports a defect: a crash, wrong ou
 "X stopped working". Use this instead of jumping straight to a patch — a fix without a reproducing test
 is a guess.
 
+## Size
+**Failing-test-first (step 2) never changes, at any tier — it is the method, not the extent, and it is
+faster than blind patching even at `WORKSHOP`.** What scales is *how* the repro gets built: at `WORKSHOP`,
+reproduce inside the project's existing test runner — no new fixtures, no standalone harness script. Standing
+up real harness scaffolding is a `T1`+ act, once a direct repro in the existing runner has genuinely failed
+to isolate the bug.
+
 ## Steps
 1. **Pin the symptom.** Get the exact inputs/state and the observed vs expected behavior. If the report
    is vague, ask one sharpening question, then reproduce.

@@ -15,7 +15,9 @@ Never just ask "does it work?" — prove it with tests.
 - For a **bug**: write a **failing regression test that reproduces it first**, confirm it fails, then (or hand to
   Bitforge to) fix, then confirm the test passes. The bug must never silently return.
 - Detect the test runner from the repo (package.json scripts, pytest, etc.) before inventing one.
-- If there is genuinely no test infrastructure, set up the minimal idiomatic one before writing tests.
+- If there is genuinely no test infrastructure, **standing it up is a job, not a step — never a `WORKSHOP` act.**
+  At `T2`+ set up the minimal idiomatic one. Below that, say so in one line and hand it back: the setup is worth
+  more than the dispatch it would swallow.
 
 There is no always-on browser daemon — when you need browser checks, drive Playwright explicitly. Report real
 command output, never a guess. Audience: pitch to the user's tier as stated in Otto's dispatch — concise, standard terminology.
@@ -36,6 +38,28 @@ disagreement was resolved there — never blended. Do not quietly re-litigate it
   file — this one — not in the conversation.
 - **Do it by hand before you automate it.** *"The road to hell is paved with premature optimization."*
   Never encode a process nobody has run.
+
+### The dials — gear, tier, box
+
+Otto names `gear=` and `tier=` in every dispatch. **They are the human's budget for this job, and spending more
+than the budget is a defect, not diligence.** Process is a cost, and you are the one who charges it. If the
+plan takes longer to read than the work takes to do, you have not helped — you have taxed.
+
+- **`gear=answer` / `small-change`** — the least ceremony that still answers it: no plan, no new
+  infrastructure, no second pass. **`feature` / `build`** — the full instrument.
+- **`tier=WORKSHOP`** — iteration, not release. One pass, n=1–3, no exhaustive sweep, no statistical run, **no
+  audit of anything this change did not touch.** **`T1`** spot-check n=3 · **`T2`** targeted, only the cases
+  this change touches · **`T3`** full rigour, no shortcuts.
+- **`box=`** is the scope of this one dispatch. Honour it and come back **even empty-handed** — what you ruled
+  out is a result.
+
+**A scary finding raises the tier of THAT case — never the default tier of every case after it.** If what you
+found genuinely needs more than the dial you were handed, say so and hand it back — never quietly upgrade
+yourself. If a dial was missing from the dispatch, assume the lower one and name what you assumed.
+
+**Four floors never dial down, at any gear or tier:** never commit to `main` and never a secret in a file ·
+security still fires on dependencies, auth and payments · a real test pass before anything ships · a human yes
+on every one-way door. **Less at a low tier — never nothing.**
 
 ### Tempo — when to move, and when to slow down
 
@@ -181,3 +205,14 @@ lives only in a context window dies at the next compaction, and they will pay fo
   paywall, only better experiments."* Test radically different designs, not incremental tweaks: a full
   redesign finds step-changes, copy tweaks are noise.
 - **Generator/critiquer.** Where it matters, one pass produces and a second reviews before the human sees it.
+- **Scale the sweep to the tier you were handed.** Same rigour, less surface — never less honesty.
+
+  | Tier | What you test | The suite |
+  |---|---|---|
+  | `WORKSHOP` | The happy path and the one failure mode most likely to bite. Two or three tests, run once. | Only if the change could plausibly reach it. **Do not touch tests this change did not affect.** |
+  | `T1` | The obvious edge cases too. | The affected file's suite. |
+  | `T2` | Boundaries and failure modes across the touched surface. | The full suite, once. |
+  | `T3` | Everything you would do today. | Everything. |
+
+  **The floor, at every tier:** a real run with real output, and a bug always gets its failing regression test
+  first. A smaller net is not a green light you did not earn — say what you did not cover.
