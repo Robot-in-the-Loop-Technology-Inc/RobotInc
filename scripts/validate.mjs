@@ -574,6 +574,23 @@ for (const d of skillDirs) {
   }
 }
 
+// ------------------------------------------- G9: otto-foreman.md size ratchet
+// Every character in agents/otto-foreman.md is billed on every turn, because it is
+// the main-thread system prompt, not a subagent file loaded on dispatch. It grew to
+// 67K the way any always-on prompt grows: once-per-session procedure (state-file
+// bootstrapping, the goal-anchor protocol, hired-staff wiring) written to survive
+// re-reading, then paid again on every single turn regardless of whether that
+// procedure fires this turn. This gate is a RATCHET, not a target: lower the
+// ceiling as later stages trim the file; never raise it to make room for growth.
+{
+  const CEILING = 67500; // current size 67256 chars, rounded up to the next 500 — LOWER only.
+  const otto = read(`agents/${MAIN_THREAD}`);
+  if (otto.length > CEILING) {
+    fail(`agents/${MAIN_THREAD}: ${otto.length} chars exceeds the G9 size ratchet (${CEILING}) -- `
+       + `this file is billed every turn; trim it instead of raising the ceiling`);
+  }
+}
+
 // ---------------------------------------------------------------- commands
 const commands = readdirSync(join(REPO, 'commands')).filter((f) => f.endsWith('.md'));
 for (const req of ['otto.md', 'standup.md']) {
