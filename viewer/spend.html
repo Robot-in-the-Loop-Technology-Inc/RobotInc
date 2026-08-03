@@ -397,7 +397,7 @@
         <td class="robot">${escapeHtml(r.badge)} ${escapeHtml(r.robot)}</td>
         <td class="dept-tag">${escapeHtml(r.department)}</td>
         <td class="num">${fmtK(r.tokens)}</td>
-        <td class="num">${escapeHtml(r.duration)}</td>
+        <td class="num">${escapeHtml(r.duration || '—')}</td>
         <td class="flag-cell ${r.flagged ? 'flag-warn' : 'flag-ok'}">${r.flagged ? '⚠' : '·'}</td>
       </tr>
     `).join('');

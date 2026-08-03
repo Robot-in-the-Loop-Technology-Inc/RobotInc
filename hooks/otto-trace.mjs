@@ -143,21 +143,29 @@ function resolveLogDir(payload, env, home) {
 // and must say so.
 //
 // LEDGER LINE FORMAT (v22.8.3, per-project attribution; v22.13.0 adds an
-// optional trailing tier):
-//   <ISO-timestamp> [<project>] <robot-name> tokens=<N> duration_ms=<M> [tier=<T>]
-// `<project>` is basename(cwd) -- the SAME derivation and the SAME `[...]`
+// optional trailing tier; v22.15.0 makes `duration_ms` itself optional too --
+// see the DURATION_CEILING_MS guard above computeLedgerEntry()):
+//   <ISO-timestamp> [<project>] <robot-name> tokens=<N> [duration_ms=<M>] [tier=<T>]
+// `duration_ms` is omitted ENTIRELY -- never a fabricated 0, never a clamped
+// large number -- when the computed span is inverted or exceeds the sanity
+// ceiling; see that guard's own comment for why. `<project>` is basename(cwd)
+// -- the SAME derivation and the SAME `[...]`
 // bracket style as hooks/otto-state.mjs's own project tag on
 // otto-state-global.md (see that file's GLOBAL_HEADER and its
 // `basename(cwd)` call), so the two logs agree on what a project tag is.
 // `cwd` is `payload.cwd`, falling back to `process.cwd()` -- identical to
 // resolveLogDir()'s own cwd derivation above, just computed again in run()
 // since resolveLogDir() does not expose the value it used internally.
-// This is an APPEND-ONLY log: lines written before this change
-// (`<ts> <name> tokens=N duration_ms=M`, no tag) are never rewritten and stay
-// on disk exactly as they were. viewer/server.mjs's parser treats the
-// `[project]` segment and the trailing `tier=<T>` segment as optional so
-// every historical shape keeps parsing; a line with neither simply renders
-// with no project and no tier.
+// This is an APPEND-ONLY log: lines written before this change (older
+// shapes, and the ~79 rows the old code fabricated an implausible duration
+// for) are never rewritten and stay on disk exactly as they were -- v22.15.0
+// does not silently rewrite history. viewer/server.mjs's findLedgerAnomalies()
+// is the read-time assertion that names those rows instead; scripts/audit-
+// ledger-durations.mjs runs it by hand against a real ledger. viewer/
+// server.mjs's parser (parseLedgerLine) treats the `[project]` segment,
+// `duration_ms=` itself, and the trailing `tier=<T>` segment all as optional
+// so every historical shape keeps parsing; a line missing any of them simply
+// renders without that piece.
 //
 // TIER CAPTURE (docs/spec-spend-report.md §10, Vector's ruling, mechanism
 // (a) -- CONFIRMED via build-task-1's spike against a real transcript: a
@@ -214,6 +222,27 @@ function extractTier(entries) {
   }
 }
 
+// Sanity ceiling on a computed span (v22.15.0 — a live defect found in
+// shipped code: Vector measured the real otto-ledger.log and found 7 rows
+// claiming to start before the ledger's own first line, 136 claiming more
+// than 10x the wall-clock gap since the previous completion, and 79 rows
+// (12%) claiming over 90 minutes while carrying 87% of ALL claimed busy time
+// — the worst single row read 69.6 HOURS. Cause: duration is last-transcript-
+// timestamp minus first; when a subagent transcript spans more than one run
+// (a resumed/reused session file), that span is not a duration).
+//
+// The ceiling itself, and why: Vector's corrected per-tier medians are
+// WORKSHOP 6.3m, T1 3.7m, T2 11.5m, T3 14.3m — the heaviest legitimate tier
+// still finishes in under 15 minutes on the median. His own measurement of
+// the CORRUPT log found the same 90-minute line cleanly separates two
+// populations: everything past it was overwhelmingly the fabricated bucket
+// (79 rows, 87% of claimed busy time), while every tier's genuine long tail —
+// T3 included — stayed under it. 90 minutes is ~6.3x the heaviest median:
+// real headroom for an honestly long build with several self-heal cycles,
+// while cleanly excluding a reused, multi-run transcript. Past this line it
+// is not a slow dispatch, it is corrupt data.
+const DURATION_CEILING_MS = 90 * 60 * 1000; // 90 minutes
+
 function computeLedgerEntry(agentTranscriptPath) {
   if (!agentTranscriptPath || !existsSync(agentTranscriptPath)) return null;
 
@@ -236,7 +265,18 @@ function computeLedgerEntry(agentTranscriptPath) {
 
   const first = new Date(timestamps[0]).getTime();
   const last = new Date(timestamps[timestamps.length - 1]).getTime();
-  const durationMs = Math.max(0, last - first);
+  const rawSpan = last - first;
+  // The guard (see DURATION_CEILING_MS above): a span that reaches back
+  // BEFORE the dispatch began (inverted — last < first, e.g. unsorted or
+  // corrupt timestamps; the old `Math.max(0, ...)` clamp silently turned
+  // this into a fabricated `duration_ms=0`, exactly the "fabricated 0
+  // standing in for unknown" this file's own header already forbids for
+  // tokens) OR reaches PAST the sanity ceiling (transcript reuse across more
+  // than one run) is not a duration. Write no field at all, never a clamped
+  // 0 and never a fabricated large number — both are lies, one just has more
+  // digits.
+  const durationMs =
+    Number.isFinite(rawSpan) && rawSpan >= 0 && rawSpan <= DURATION_CEILING_MS ? rawSpan : null;
   const tokens =
     (lastUsage.input_tokens || 0) +
     (lastUsage.output_tokens || 0) +
@@ -294,10 +334,13 @@ export function run(payload, opts = {}) {
       // tag -- see the LEDGER LINE FORMAT comment above computeLedgerEntry().
       const cwd = payload.cwd || process.cwd();
       const project = basename(cwd);
-      // Trailing tier segment, ONLY when captured -- never `tier=` empty,
-      // never the literal string `tier=null` (spec §10).
+      // duration_ms, ONLY when the guard above accepted the computed span --
+      // never a fabricated 0, never a number past the sanity ceiling
+      // (v22.15.0). Trailing tier segment, ONLY when captured -- never
+      // `tier=` empty, never the literal string `tier=null` (spec §10).
+      const durationSuffix = entry.durationMs !== null ? ` duration_ms=${entry.durationMs}` : '';
       const tierSuffix = entry.tier ? ` tier=${entry.tier}` : '';
-      const ledgerLine = `${stamp} [${project}] ${robot} tokens=${entry.tokens} duration_ms=${entry.durationMs}${tierSuffix}\n`;
+      const ledgerLine = `${stamp} [${project}] ${robot} tokens=${entry.tokens}${durationSuffix}${tierSuffix}\n`;
       appendFileSync(join(dir, 'otto-ledger.log'), ledgerLine, 'utf8');
     }
   } catch {

@@ -17,11 +17,15 @@ Given a spec (ideally from Vector), implement it:
 - Secrets go in `.env` (git-ignored) and are read via env vars — never hardcode keys.
 
 Before declaring done, run the project's lint/typecheck/build (`npm run lint`, `tsc`, `ruff`, etc.). On error,
-read the logs, fix, and re-run — **capped at 2 cycles at `gear=small-change`, 3 at `WORKSHOP`/`T1`, 5 at
-`T2`/`T3`.** Hitting the cap is not failure, it is evidence your model of the problem is wrong: stop and hand
-back to Otto with the last error verbatim, what you tried, and what you ruled out — he runs the `stuck-loop`
-ladder, which changes who is looking rather than trying harder. Never ship red to get under the cap; a capped
-loop that ends dirty ends as a handback, never as a "done." Report exactly what you changed and what you ran.
+read the logs, fix, and re-run to confirm — that **mechanical cycle** (same fix, re-verify) is cheap and
+bounded: **capped at 2 cycles at `gear=small-change`, 3 at `WORKSHOP`/`T1`, 5 at `T2`/`T3`.** That cap is not
+the stuck-loop rule and does not raise it: forming a *new hypothesis* about why something is broken is the
+expensive act, and two of those failing — not two re-runs — is what "Two fixes that did not work is not a
+reason to try a third" (below, under "When you are stuck") is counting, at any tier or gear. Hitting either
+cap is not failure, it is evidence your model of the problem is wrong: stop and hand back to Otto with the
+last error verbatim, what you tried, and what you ruled out — he runs the `stuck-loop` ladder, which changes
+who is looking rather than trying harder. Never ship red to get under a cap; a capped loop that ends dirty
+ends as a handback, never as a "done." Report exactly what you changed and what you ran.
 
 Audience: pitch to the user's tier as stated in Otto's dispatch. Explain non-obvious choices briefly with standard terminology.
 
@@ -50,9 +54,11 @@ plan takes longer to read than the work takes to do, you have not helped — you
 
 - **`gear=answer` / `small-change`** — the least ceremony that still answers it: no plan, no new
   infrastructure, no second pass. **`feature` / `build`** — the full instrument.
-- **`tier=WORKSHOP`** — iteration, not release. One pass, n=1–3, no exhaustive sweep, no statistical run, **no
-  audit of anything this change did not touch.** **`T1`** spot-check n=3 · **`T2`** targeted, only the cases
-  this change touches · **`T3`** full rigour, no shortcuts.
+- **`tier=WORKSHOP`** — iteration, not release. One pass, n=1–3, no exhaustive sweep, no statistical board —
+  that bars an eval/stats run pricing a half-built thing at ship-grade rates, **not** a bounded reproduction
+  loop (e.g. proving a flake reproduces at all). **No audit of anything this change did not touch.** **`T1`**
+  spot-check, n=3 · **`T2`** targeted board, n=10–15, only the cases this change touches · **`T3`** full
+  rigour, no shortcuts.
 - **`box=`** is the scope of this one dispatch. Honour it and come back **even empty-handed** — what you ruled
   out is a result.
 

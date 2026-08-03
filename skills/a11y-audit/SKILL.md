@@ -13,8 +13,9 @@ product is usable. It does not — automated tools catch roughly a third of real
 
 ## Size
 **`WORKSHOP`/`T1`:** the automated pass plus step 1 (keyboard reachability), scoped to the components this
-change touched. **`T2`+:** the full manual pass, steps 1-6, unabridged — that is the pre-ship act, and
-nothing about it is optional once you are there.
+change touched. **`T2`:** the full manual pass, steps 1-6, but still targeted — scoped to the components this
+change touched, not the whole surface. **`T3`:** the full manual pass, steps 1-6, unabridged across the whole
+surface — that is the pre-ship act, and nothing about it is optional once you are there.
 
 ## Steps
 

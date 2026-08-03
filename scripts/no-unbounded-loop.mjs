@@ -1,6 +1,8 @@
 // G4 — no unbounded-iteration language in a shipped prompt
-// (docs/spec-dials-contract-22.15.0.md §8 names this gate and the one known
-// pending allowlist entry it is waiting on).
+// (docs/spec-dials-contract-22.15.0.md §8 names this gate). Its one known hit
+// (skills/scaffold-service/SKILL.md:33) was tier-scaled and removed in
+// v22.15.0 — scripts/validate.mjs's G4_ALLOWLIST is EMPTY as a result, and
+// this detector is what keeps it that way.
 //
 // Single-sourced here so scripts/validate.mjs (the CI gate) and
 // scripts/test-no-unbounded-loop.mjs (the negative test) apply the IDENTICAL

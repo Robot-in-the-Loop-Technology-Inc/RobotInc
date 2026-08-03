@@ -16,6 +16,14 @@ or feature scaffold — not edit an existing one. Triggers: "scaffold a…", "st
 This is a **cockpit for the human's build hat** — it produces the scaffold the human reviews, and it
 **routes the rest of the org's work to the crew** rather than doing everything itself.
 
+## Size
+Step 6's self-healing loop uses the same cap as the rest of Bitforge's work, not a separate number: that cap
+counts **mechanical cycles** (same fix, re-verify) — **2 at `gear=small-change`, 3 at `WORKSHOP`/`T1`, 5 at
+`T2`/`T3`.** It is not the stuck-loop rule and does not raise it: two failed *hypotheses* about the cause, not
+two re-runs, is when Bitforge stops and hands back regardless of where the mechanical cap sits. Hitting either
+cap is a finding, not a failure — stop and hand back to Otto with the last error verbatim rather than grinding
+past it.
+
 ## Steps
 1. **Confirm the shape.** One question if unclear: language/framework, where it lives, and the single
    responsibility of the module. Match existing project conventions — read a sibling module first.
@@ -30,7 +38,12 @@ This is a **cockpit for the human's build hat** — it produces the scaffold the
 5. **Audit before done.** If any new dependency, auth path, or secret was introduced:
    > **Hand back to Otto** and ask him to put **🔒 Cipherplate** on a dependency + secret-hygiene pass.
    > Confirm nothing landed outside `.env`.
-6. **Self-healing loop.** Run lint/typecheck/build; on error read logs → fix → re-run until clean.
+6. **Self-healing loop.** Run lint/typecheck/build; on error read logs → fix → re-run to confirm — that
+   **mechanical cycle** (same fix, re-verify) is cheap and bounded: **capped at 2 cycles at
+   `gear=small-change`, 3 at `WORKSHOP`/`T1`, 5 at `T2`/`T3`.** Forming a *new hypothesis* about why it's
+   broken is the expensive act, and two of those failing — not two re-runs — is what "two failed fixes" means
+   to stop on, at any tier or gear. Hitting either cap is not failure, it is evidence the model of the problem
+   is wrong: stop and hand back to Otto with the last error verbatim, what was tried, and what was ruled out.
 7. **Report.** Print a short "Built:" list — files created, the branch name, and how to run the tests.
 
 ## Guardrails

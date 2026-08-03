@@ -1,6 +1,6 @@
 ---
 name: release-checklist
-description: What must be true before this ships — verified, reversible, and the human knows the undo. Use before a merge to main, a deploy, a publish, or anything outbound.
+description: What must be true before this ships — verified, reversible, and the human knows the undo. Use before any merge, deploy, publish, or release to users.
 model: haiku
 ---
 
@@ -8,7 +8,7 @@ model: haiku
 
 ## When to use
 
-- You are about to merge to `main`.
+- You are about to merge a feature or fix to `main`.
 - You are about to deploy to production or a public environment.
 - You are about to release or publish anything the human cannot unsee or undo.
 - A change touches secrets, migrations, money, a webhook, an email, a message, a refund — anything outbound.
@@ -21,7 +21,10 @@ model: haiku
 changes" stays word-for-word.** A one-way door does not get cheaper because the dispatch said `WORKSHOP`. What
 scales is the checklist's *weight*: a feature-branch merge (not to `main`, not a deploy, not outbound) at
 `WORKSHOP`/`T1` gets only checks 2 and 4 — reversible? is it a one-way door? — run the rest at `T2`+ or the
-moment it touches anything outbound.
+moment it touches anything outbound. Check 1 ("did we actually watch it work?") is the one being dropped here
+that needs saying out loud: it goes only because a feature-branch merge is not shipping — nobody sees it run
+in the wild yet. That is not a waiver of the "real test pass before anything ships" floor; the suite still has
+to be green. It waives the manual click-through, not the test.
 
 ## The checks
 

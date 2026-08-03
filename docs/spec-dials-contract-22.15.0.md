@@ -25,9 +25,49 @@ Otto declares a tier ~96% of the time. The problem is not capture. It is the spl
 | `T3` | 71 | 31.3% |
 
 **71.8% of dispatches are declared RELEASE-tier**, in a codebase whose own doctrine names
-`WORKSHOP` the default while building. Combined with the median durations (WORKSHOP 22.1 min vs
-T3 16.2 min), the dial is both inverted *and* rarely turned down. This spec fixes the inversion.
-**It does not fix the skew — see §7.1 and `spec-tier-selection-22.15.0.md`.**
+`WORKSHOP` the default while building. ~~Combined with the median durations (WORKSHOP 22.1 min vs
+T3 16.2 min), the dial is both inverted *and* rarely turned down.~~ **[Duration figure withdrawn —
+it was an artifact; see the correction directly below. The dial IS inverted, on tokens.]** This spec
+fixes the inversion. **It does not fix the skew — see §7.1 and `spec-tier-selection-22.15.0.md`.**
+
+> ### CORRECTION — 2026-07-31, by the author, same day
+>
+> **Withdrawn: the struck sentence above.** It cited median durations taken from
+> `otto-ledger.log`'s `duration_ms`, and **that field is corrupt in its tail.**
+> `hooks/otto-trace.mjs:217-253` derives duration as `last transcript timestamp − first transcript
+> timestamp`; when a subagent transcript spans more than one run, that span is not a dispatch
+> duration. Measured across all 659 rows: **7** dispatches claim a start *before the ledger's own
+> first line*, **136** claim a duration more than 10× the gap since the previous completion, and
+> **79 (12%)** claim over 90 minutes while carrying **87% of all claimed busy time**. The longest
+> "dispatch" reads 4,175 minutes — 69.6 hours. It did not happen.
+>
+> **Corrected durations**, corrupt rows excluded. The dial orders correctly and was never inverted
+> on this axis:
+>
+> | | `WORKSHOP` | `T1` | `T2` | `T3` |
+> |---|---|---|---|---|
+> | median duration | 6.3m | 3.7m | 11.5m | 14.3m |
+>
+> **The conclusion survives, on a different field.** `tokens` is the final message's own usage
+> snapshot (`hooks/otto-trace.mjs:121-143`), bounded by the context window, so it cannot inflate the
+> way an unbounded timestamp span can:
+>
+> | | `WORKSHOP` | `T1` | `T2` | `T3` |
+> |---|---|---|---|---|
+> | median tokens | **138K** | 53K | 113K | 156K |
+>
+> **`WORKSHOP` costs more than `T2` and nearly as much as `T3`.** The inversion this spec sets out to
+> fix is real. **The premise stands; the evidence for it changed.**
+>
+> **What this correction does NOT touch.** The **71.8% release-tier skew** above comes from *counting
+> `tier=` declarations*, not from durations, and is unaffected — as are §1-§8 in full, none of which
+> was derived from `duration_ms`. Read this as narrowly as it is written: one figure, withdrawn and
+> replaced.
+>
+> **Until the ledger fix lands, do not build another measurement on `duration_ms`.** The guard is
+> owed in `hooks/otto-trace.mjs` — write no duration rather than a fabricated one, the same standard
+> that file's own header already sets for tokens — plus a validator assertion; both fold into
+> v22.15.0. Full analysis and method: `docs/spec-flow-mode-22.15.0.md` §1.
 
 ---
 

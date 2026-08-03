@@ -2,8 +2,9 @@
 // Negative test for G4 (v22.15.0 Stage 3, docs/spec-dials-contract-22.15.0.md
 // §8) — scripts/no-unbounded-loop.mjs. Pure unit tests against synthetic
 // strings (no filesystem mutation, no real repo file touched) plus a
-// real-tree sweep that pins the exact, named set of currently-allowlisted
-// pre-existing violations so a THIRD one can never sneak in silently.
+// real-tree sweep that pins the allowlist at EMPTY — its one entry
+// (skills/scaffold-service/SKILL.md:33) was tier-scaled and removed in
+// v22.15.0 — so a new one can never sneak in silently.
 //
 //   node scripts/test-no-unbounded-loop.mjs
 
@@ -81,7 +82,7 @@ record('does not flag a growth multiplier with no repetition verb ("becomes 10×
 
 // ------------------------------------------------------------ real-tree sweep
 
-record('real tree: every hit is one of the two named, dated allowlist entries', () => {
+record('real tree: no unbounded-loop language anywhere — the allowlist stays empty', () => {
   const agentFiles = readdirSync(join(REPO, 'agents')).filter((f) => f.endsWith('.md'));
   const skillDirs = readdirSync(join(REPO, 'skills')).filter((d) => existsSync(join(REPO, 'skills', d, 'SKILL.md')));
   const targets = [
@@ -91,10 +92,12 @@ record('real tree: every hit is one of the two named, dated allowlist entries', 
   // Mirrors scripts/validate.mjs's G4_ALLOWLIST exactly. Kept as a separate
   // literal (not imported) on purpose: this test's job is to notice the day
   // validate.mjs's list drifts from what the tree actually contains, and an
-  // import would let both sides drift together silently.
-  const EXPECTED_ALLOWLIST = new Set([
-    'skills/scaffold-service/SKILL.md:33',
-  ]);
+  // import would let both sides drift together silently. Empty is the
+  // expected, guarded state — its one former entry (scaffold-service) is
+  // fixed, not exempted, so nothing belongs in this Set. If this assertion
+  // ever needs a new entry, that is itself worth a second look before adding
+  // one.
+  const EXPECTED_ALLOWLIST = new Set([]);
   const found = new Set();
   for (const p of targets) {
     const src = readFileSync(join(REPO, p), 'utf8');

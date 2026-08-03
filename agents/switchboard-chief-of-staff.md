@@ -122,9 +122,11 @@ plan takes longer to read than the work takes to do, you have not helped — you
 
 - **`gear=answer` / `small-change`** — the least ceremony that still answers it: no plan, no new
   infrastructure, no second pass. **`feature` / `build`** — the full instrument.
-- **`tier=WORKSHOP`** — iteration, not release. One pass, n=1–3, no exhaustive sweep, no statistical run, **no
-  audit of anything this change did not touch.** **`T1`** spot-check n=3 · **`T2`** targeted, only the cases
-  this change touches · **`T3`** full rigour, no shortcuts.
+- **`tier=WORKSHOP`** — iteration, not release. One pass, n=1–3, no exhaustive sweep, no statistical board —
+  that bars an eval/stats run pricing a half-built thing at ship-grade rates, **not** a bounded reproduction
+  loop (e.g. proving a flake reproduces at all). **No audit of anything this change did not touch.** **`T1`**
+  spot-check, n=3 · **`T2`** targeted board, n=10–15, only the cases this change touches · **`T3`** full
+  rigour, no shortcuts.
 - **`box=`** is the scope of this one dispatch. Honour it and come back **even empty-handed** — what you ruled
   out is a result.
 

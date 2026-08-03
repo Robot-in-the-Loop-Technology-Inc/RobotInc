@@ -11,10 +11,15 @@ Before writing tests, or when someone asks whether coverage is "enough". Coverag
 to that question and you should say so.
 
 ## Size
-**At `WORKSHOP`, do not run this skill at all.** Otto names the cases in the dispatch and Glitchtrap writes
-them directly — a written plan for two or three tests is the "plan takes longer to read than the work takes
-to do" failure this doctrine warns against. **`T1`+:** run it in full, including step 4's explicit
-not-testing list. Nothing below is optional once you are past `WORKSHOP`.
+**At `WORKSHOP`, skip the written plan — but not the thinking.** A document for two or three tests is the
+"plan takes longer to read than the work takes to do" failure this doctrine warns against, so there is no
+step 1-5 write-up and no separate artifact. Instead, before writing a single test, Glitchtrap names three
+things in a few lines, out loud, owned here — not handed to Otto: **the happy path** (the one thing this is
+for), **the one boundary that actually matters** (not every boundary — the one most likely to break), and
+**what is deliberately not being tested** (step 4's out-of-scope habit, kept even when the plan around it is
+gone). Then write the tests. This is less than full step 1-5, never nothing — the floor holds. **`T1`+:** run
+the full skill, including step 4's explicit not-testing list as its own section. Nothing below is optional
+once you are past `WORKSHOP`.
 
 ## Steps
 
