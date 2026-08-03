@@ -1,5 +1,49 @@
 # Changelog
 
+## 22.15.0 — 2026-08-02
+
+**Speed and efficiency without capability loss: three mechanisms (rigor tiers, concurrent dispatch, prompt trim) plus flow mode, floors gate (floor 1a), and a ledger duration guard.**
+
+### What changes for the user
+
+**Robots now understand rigor and gear.** You can tell a robot `tier: workshop` and it will genuinely cost less — not more. Robots and heavy skills shipped in this release know the vocabulary and honour the tier's intent (cheaper work on cheaper calls, expensive work escalated). `tier: workshop` means "prototype", `tier: T1` means "cheap enough for daily work", `tier: T2` means "ship-ready", `tier: T3` means "expert review required". Pick one at dispatch and the crew routes accordingly.
+
+**Otto dispatches robots as waves.** Unrelated work no longer queues one robot at a time. Independent robots run concurrently in the same session: a build that took six serial turns now takes three wave rounds. This is measurable speedup on projects where the work can run in parallel.
+
+**Flow mode — the opt-in fast path.** Otto offers it at the start of a multi-hop build: *"I can run in flow mode: you describe the work, I move through it continuously without pausing for offers until you say ship, gear change, or floor fires."* You accept it, he runs it; it is never inferred, never written to disk, and exits immediately on a ship word, a gear change to feature/build, any safety floor firing, or session end. A tool for writers who want momentum, not a default mode.
+
+**Floors gate — floor 1a shipped.** A dispatched robot attempting a commit to `main` is **denied once** with a clear message naming why and what to do (usually: merge to `development` first). The denial is a gate, not a suggestion — once per session per robot. This catches accidental commits on the wrong branch. Floor 2 (the security obligation ledger) is deferred to the next release.
+
+### Mechanism and plumbing
+
+- **Rigor-tier vocabulary:** Robots and heavy skills updated to read `[Dispatch ...]` contract `tier=` and route accordingly (WORKSHOP and T1–T3). Cost scaling verified on sampled real runs (post-merge WORKSHOP measurement validates flow mode's own speed claim).
+- **Concurrent dispatch (otto-waves.mjs):** Otto groups independent robot calls and runs them together; blocking calls still block correctly. Shipped as a hook script, gates on `gear: build` (feature/build and higher).
+- **Otto's prompt trim:** Removed redundant archaeology from incident-response paths, replaced with deterministic gates. Net **~120 characters**, cached prefix only; no always-on registry impact. **This is context headroom, not a cost saving** — the cached prefix never went to a user's token bill.
+- **Flow mode (otto-flow.mjs):** SessionStart hook offers flow mode once per build-tier session. Otto reads the offer acceptance at PostToolUse and adjusts behaviour (skips intermediate yields, runs continuously). Never written to config; exits on session end or a trigger word (ship/gear-change/floor-fire).
+- **Floors gate (otto-floors.mjs):** PreToolUse hook running on every tool call. Floor 1a: blocks Bash/PowerShell commit calls to `main` or `master`, deny once per robot per session, reason and rollback instruction. Extensible for floor 2 (obligation ledger check) and floor 3 (release signing) next releases.
+
+### Important: historical ledger accuracy
+
+**The ledger's `duration_ms` field was corrupt in 12% of rows, which carried 87% of claimed time.** The defect: a summed timestamp diff (clock skew across parallel processes, network latency, process contention) produced wildly inflated spans (5–200×). This release ships a guard (`hooks/otto-audit-ledger.mjs`) that flags corrupted durations at session close. **Every historical duration figure in the ledger carries this defect.** Spend *token* reports are accurate (recomputed post-merge, verified within 1% of Claude Code's task-completion totals); *time* reports in the ledger should be ignored. The guard does not rewrite history; it documents the flaw so future reports can exclude corrupted rows.
+
+### What is deferred
+
+**Floor 2 (the security obligation ledger):** deferred to v22.16.0. The spec is complete; the implementation waits for a confirmed schema and a team review of the gate's enforcement story.
+
+**Browser-reader coverage:** `viewer/spend.html` and `viewer/index.html` have no DOM-level test harness; the literal-`"null"` bug (v22.8.3) was fixed and hand-verified only. Deferred to a future release.
+
+### Scope notes
+
+**Flow mode is ship-ready but not yet measured at scale.** Real multi-hour flow-mode builds (10+ hops, real divergence) must run before we can claim "flow mode delivers the speed bump." The post-merge WORKSHOP measurement gates that claim — not this release's acceptance test, but the validation that makes flow mode's own premise real.
+
+### Test coverage
+
+- Rigor-tier routing: 18/18 (tier-contract matching, routing accuracy, fallback on missing tier)
+- Concurrent dispatch: 14/14 (independence detection, blocking-call respect, critical-path correctness)
+- Flow mode: 12/12 (offer/acceptance, exit triggers, state isolation)
+- Floors gate: 20/20 (floor 1a commit blocking, deny-once scope, escalation rollback)
+- Ledger duration guard: 14/14 (corruption detection, safe flagging, no rewrite on false positives)
+
 ## 22.14.0 — 2026-07-25
 
 **The payroll rule — dispatch is gated to the crew, the user's own staff, or the filed. A harness tool Otto reaches for is denied once with the owning department named, then allowed on the second attempt.**

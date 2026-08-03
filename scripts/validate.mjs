@@ -18,6 +18,7 @@ import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { detectBuiltinNameList } from './no-builtin-list.mjs';
+import { findUnboundedLoops } from './no-unbounded-loop.mjs';
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '..');
 const errors = [];
@@ -547,12 +548,8 @@ if (naked.length) fail(`robots with no skills (a department without tools is a c
 // both present.
 {
   const CORE_LESSON = 'A scary finding raises the tier of THAT case — never the default tier of every case after it.';
-  const otto = read(`agents/${MAIN_THREAD}`);
   const doctrine = existsSync(join(REPO, 'docs/doctrine.md')) ? read('docs/doctrine.md') : '';
-  if (!otto.includes(CORE_LESSON)) {
-    fail(`agents/${MAIN_THREAD}: missing the rigor-tiers core lesson sentence verbatim -- it must read `
-       + `"${CORE_LESSON}"`);
-  }
+  for (const f of agentFiles) if (!read(`agents/${f}`).includes(CORE_LESSON)) fail(`agents/${f}: missing the rigor-tiers core lesson sentence verbatim -- it must read "${CORE_LESSON}"`);
   if (doctrine && !doctrine.includes(CORE_LESSON)) {
     fail(`docs/doctrine.md: missing the rigor-tiers core lesson sentence verbatim, or it has drifted from `
        + `agents/${MAIN_THREAD}'s copy -- must read "${CORE_LESSON}"`);
@@ -571,6 +568,54 @@ for (const d of skillDirs) {
   if (/context:\s*fork/.test(s)) {
     fail(`skills/${d}: uses "context: fork" — not a Claude Code mechanism, and robots deny the Agent tool. `
        + `Hand back to Otto and let him dispatch.`);
+  }
+}
+
+// ------------------------------------------- G9: otto-foreman.md size ratchet
+// Every character in agents/otto-foreman.md is billed on every turn, because it is
+// the main-thread system prompt, not a subagent file loaded on dispatch. It grew to
+// 67K the way any always-on prompt grows: once-per-session procedure (state-file
+// bootstrapping, the goal-anchor protocol, hired-staff wiring) written to survive
+// re-reading, then paid again on every single turn regardless of whether that
+// procedure fires this turn. This gate is a RATCHET, not a target: lower the
+// ceiling as later stages trim the file; never raise it to make room for growth.
+{
+  const CEILING = 67500; // current size 67256 chars, rounded up to the next 500 — LOWER only.
+  const otto = read(`agents/${MAIN_THREAD}`);
+  if (otto.length > CEILING) {
+    fail(`agents/${MAIN_THREAD}: ${otto.length} chars exceeds the G9 size ratchet (${CEILING}) -- `
+       + `this file is billed every turn; trim it instead of raising the ceiling`);
+  }
+}
+
+// ------------------------------------------- G4: no unbounded loop language in any prompt
+// v22.15.0 Stage 3 (docs/spec-dials-contract-22.15.0.md §8). The rigor tiers
+// (WORKSHOP/T1/T2/T3) exist so a robot always has an answer to "how much is
+// enough" — a raw "run it until clean" or a bare "100×" instead of a
+// tier-scaled count either grinds forever or silently runs T3 rigor when
+// Otto dispatched WORKSHOP. Detector single-sourced in
+// scripts/no-unbounded-loop.mjs so this scan and
+// scripts/test-no-unbounded-loop.mjs's negative test apply the identical
+// rule (see that file's header for exactly what is and is not flagged).
+//
+// EMPTY BY DESIGN: the one pre-existing hit this allowlist ever held
+// (skills/scaffold-service/SKILL.md:33's "re-run until clean") was tier-scaled
+// and removed in v22.15.0. The Set stays here, not deleted, so it guards what
+// it now guards: that it STAYS empty. The gate is fully LIVE for every file —
+// a new violation anywhere fails CI today, with no exemption mechanism to
+// reach for.
+{
+  const G4_ALLOWLIST = new Set([]);
+  const G4_TARGETS = [
+    ...agentFiles.map((f) => `agents/${f}`),
+    ...skillDirs.map((d) => `skills/${d}/SKILL.md`),
+  ];
+  for (const p of G4_TARGETS) {
+    for (const hit of findUnboundedLoops(read(p))) {
+      if (G4_ALLOWLIST.has(`${p}:${hit.line}`)) continue;
+      fail(`${p}:${hit.line}: unbounded-iteration language "${hit.phrase}" with no tier word `
+         + `(WORKSHOP/T1/T2/T3) or explicit numeric cap within ~200 chars — see scripts/no-unbounded-loop.mjs`);
+    }
   }
 }
 
@@ -623,11 +668,13 @@ if (commands.includes('otto-publish.md')) fail('commands/otto-publish.md is main
   // hooks.json), otto-goal-compact.mjs (SessionStart/compact), and
   // otto-goal-audit.mjs (PostToolUse, second entry under "Task").
   // v22.14.0 adds otto-payroll.mjs (the PreToolUse payroll gate,
-  // docs/spec-payroll-rule-22.14.0.md).
+  // docs/spec-payroll-rule-22.14.0.md). v22.15.0 adds otto-floors.mjs (floor
+  // 1a only this pass — commit/push/merge to main — the PreToolUse floors
+  // gate, docs/spec-floors-gate-22.15.0.md §9.4).
   const EXPECTED_HOOK_FILES = [
     'hooks.json', 'otto-trace.mjs', 'otto-state.mjs', 'otto-facts.mjs',
     'otto-goal-lib.mjs', 'otto-goal-compact.mjs', 'otto-goal-audit.mjs',
-    'otto-payroll.mjs',
+    'otto-payroll.mjs', 'otto-floors.mjs',
   ];
   const extra = hookFiles.filter((f) => !EXPECTED_HOOK_FILES.includes(f));
   if (extra.length) fail(`unexpected files in hooks/: ${extra.join(', ')} — a new hook is a new runtime dependency; see README`);
@@ -775,21 +822,25 @@ if (commands.includes('otto-publish.md')) fail('commands/otto-publish.md is main
     }
   }
 
-  // PreToolUse (otto-payroll.mjs, matcher "Task"): v22.14.0's payroll gate,
-  // docs/spec-payroll-rule-22.14.0.md §4. Same working shape every other hook
-  // here uses — matcher "Task" (the delivered tool_name is "Agent", a fact the
-  // hook script itself gates on), "type": "command", a bounded timeout. Locked
-  // so a future "helpful" edit toward the empirically-never-fires "script" form
-  // (see docs/hook-events.md) or a stray matcher trips CI instead of shipping
-  // a gate that silently never runs.
+  // PreToolUse (otto-payroll.mjs matcher "Task"; otto-floors.mjs matcher
+  // "Bash", v22.15.0 floor 1a, docs/spec-floors-gate-22.15.0.md §9.4): each
+  // hook is LOCKED TO ITS OWN matcher, so this checks matcher-to-file, not a
+  // single hardcoded string. Same working shape every other hook here uses —
+  // "type": "command", a bounded timeout. Locked so a future "helpful" edit
+  // toward the empirically-never-fires "script" form (see docs/hook-events.md)
+  // or a stray matcher trips CI instead of shipping a gate that silently
+  // never runs.
   const payrollHook = existsSync(join(REPO, 'hooks/otto-payroll.mjs'));
+  const floorsHook = existsSync(join(REPO, 'hooks/otto-floors.mjs'));
+  const PRETOOLUSE_MATCHERS = new Set(['Task', 'Bash']);
   if (events.includes('PreToolUse')) {
     let sawPayroll = false;
+    let sawFloors = false;
     for (const entry of hooks.hooks.PreToolUse || []) {
-      if (entry.matcher !== 'Task') {
-        fail(`hooks.json: PreToolUse matcher is "${entry.matcher}", must be "Task" — the only matcher string for `
-           + `the Task tool (the delivered event's tool_name is "Agent", which the hook itself gates on; see `
-           + `docs/hook-events.md)`);
+      if (!PRETOOLUSE_MATCHERS.has(entry.matcher)) {
+        fail(`hooks.json: PreToolUse matcher is "${entry.matcher}", must be one of ${[...PRETOOLUSE_MATCHERS].join('/')} `
+           + `— "Task" is the only matcher string for the Task tool (the delivered event's tool_name is "Agent", `
+           + `which the hook itself gates on; see docs/hook-events.md)`);
       }
       for (const h of entry.hooks || []) {
         if (h.type !== 'command') {
@@ -798,9 +849,16 @@ if (commands.includes('otto-publish.md')) fail('commands/otto-publish.md is main
         }
         if (!(h.timeout > 0 && h.timeout <= 10)) {
           fail(`hooks.json: PreToolUse timeout is ${h.timeout}, expected a small bounded number (<=10s) — a `
-             + `dispatch gate must never hang the Task tool`);
+             + `dispatch gate must never hang the Task or Bash tool`);
         }
-        if (h.command === 'node' && (h.args || []).some((a) => /otto-payroll\.mjs$/.test(a))) sawPayroll = true;
+        if (h.command === 'node' && (h.args || []).some((a) => /otto-payroll\.mjs$/.test(a))) {
+          if (entry.matcher !== 'Task') fail('hooks.json: otto-payroll.mjs is registered on a matcher other than "Task"');
+          sawPayroll = true;
+        }
+        if (h.command === 'node' && (h.args || []).some((a) => /otto-floors\.mjs$/.test(a))) {
+          if (entry.matcher !== 'Bash') fail('hooks.json: otto-floors.mjs is registered on a matcher other than "Bash"');
+          sawFloors = true;
+        }
       }
     }
     if (payrollHook && !sawPayroll) {
@@ -808,9 +866,20 @@ if (commands.includes('otto-publish.md')) fail('commands/otto-publish.md is main
          + 'gate ships as a file but is never registered, so it silently never runs. See '
          + 'docs/spec-payroll-rule-22.14.0.md §4.');
     }
-  } else if (payrollHook) {
-    fail('hooks.json: hooks/otto-payroll.mjs ships but no PreToolUse event is wired — the payroll gate would '
-       + 'never fire. See docs/spec-payroll-rule-22.14.0.md §4.');
+    if (floorsHook && !sawFloors) {
+      fail('hooks.json: PreToolUse is wired but does not invoke node on hooks/otto-floors.mjs on matcher "Bash" '
+         + '— floor 1a ships as a file but is never registered, so it silently never runs. See '
+         + 'docs/spec-floors-gate-22.15.0.md §9.4.');
+    }
+  } else {
+    if (payrollHook) {
+      fail('hooks.json: hooks/otto-payroll.mjs ships but no PreToolUse event is wired — the payroll gate would '
+         + 'never fire. See docs/spec-payroll-rule-22.14.0.md §4.');
+    }
+    if (floorsHook) {
+      fail('hooks.json: hooks/otto-floors.mjs ships but no PreToolUse event is wired — floor 1a would never '
+         + 'fire. See docs/spec-floors-gate-22.15.0.md §9.4.');
+    }
   }
 
   // The SessionStart hook is the one place a regression could silently smuggle

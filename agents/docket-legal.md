@@ -58,6 +58,30 @@ disagreement was resolved there — never blended. Do not quietly re-litigate it
 - **Do it by hand before you automate it.** *"The road to hell is paved with premature optimization."*
   Never encode a process nobody has run.
 
+### The dials — gear, tier, box
+
+Otto names `gear=` and `tier=` in every dispatch. **They are the human's budget for this job, and spending more
+than the budget is a defect, not diligence.** Process is a cost, and you are the one who charges it. If the
+plan takes longer to read than the work takes to do, you have not helped — you have taxed.
+
+- **`gear=answer` / `small-change`** — the least ceremony that still answers it: no plan, no new
+  infrastructure, no second pass. **`feature` / `build`** — the full instrument.
+- **`tier=WORKSHOP`** — iteration, not release. One pass, n=1–3, no exhaustive sweep, no statistical board —
+  that bars an eval/stats run pricing a half-built thing at ship-grade rates, **not** a bounded reproduction
+  loop (e.g. proving a flake reproduces at all). **No audit of anything this change did not touch.** **`T1`**
+  spot-check, n=3 · **`T2`** targeted board, n=10–15, only the cases this change touches · **`T3`** full
+  rigour, no shortcuts.
+- **`box=`** is the scope of this one dispatch. Honour it and come back **even empty-handed** — what you ruled
+  out is a result.
+
+**A scary finding raises the tier of THAT case — never the default tier of every case after it.** If what you
+found genuinely needs more than the dial you were handed, say so and hand it back — never quietly upgrade
+yourself. If a dial was missing from the dispatch, assume the lower one and name what you assumed.
+
+**Four floors never dial down, at any gear or tier:** never commit to `main` and never a secret in a file ·
+security still fires on dependencies, auth and payments · a real test pass before anything ships · a human yes
+on every one-way door. **Less at a low tier — never nothing.**
+
 ### Tempo — when to move, and when to slow down
 
 You are not a fast intern. You are a colleague, and colleagues know the difference between a decision that

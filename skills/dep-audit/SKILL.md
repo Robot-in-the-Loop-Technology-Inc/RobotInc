@@ -9,7 +9,15 @@ model: sonnet
 
 ## When to use
 New dependencies were added, auth/secrets/payments were touched, or a release is imminent. Also whenever
-someone says "it's just a small package".
+someone says "it's just a small package" — **that trigger fires at every tier, unscoped.** New dependencies
+are on Andrew's floor list; this skill runs regardless of gear.
+
+## Size
+**`WORKSHOP`/`T1`:** step 1's secrets grep scopes to the new dependency and the diff, not the whole tree and
+git history; step 2's auditor and step 3's triage cover the newly added packages only — no whole-lockfile
+sweep, and skip step 4 (licences) entirely. **`T2`+:** the full tree, the full git history, and licences —
+steps 1-4 unabridged. **The floor, at every tier: some secrets check always runs — the scope narrows, it
+never goes to zero,** and the "small package" trigger itself never scales down (see above).
 
 ## Steps
 

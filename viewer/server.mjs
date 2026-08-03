@@ -168,11 +168,18 @@ function parseTraceLine(line) {
 //     <ts> [<project>] <name> tokens=N duration_ms=M
 //   v22.13.0, optional trailing tier (docs/spec-spend-report.md §10):
 //     <ts> [<project>] <name> tokens=N duration_ms=M tier=T
-// Both the `[project]` segment and the trailing `tier=` segment are optional
-// in the pattern so every pre-existing line keeps parsing exactly as before;
-// group 2 (project) and group 6 (tier) are undefined/null for lines that
-// never carried them.
-const LEDGER_RE = /^(\S+) (?:\[([^\]]+)\] )?(.+) tokens=(\d+) duration_ms=(\d+)(?:\s+tier=(\S+))?$/;
+//   v22.15.0, duration_ms ITSELF now optional (hooks/otto-trace.mjs's
+//   DURATION_CEILING_MS guard writes no field at all for a corrupt/out-of-
+//   bounds span, rather than the fabricated 0 or fabricated 69.6-hour number
+//   the old code could produce):
+//     <ts> [<project>] <name> tokens=N tier=T          (no duration at all)
+//     <ts> [<project>] <name> tokens=N                 (no duration, no tier)
+// The `[project]` segment, `duration_ms=` itself, and the trailing `tier=`
+// segment are ALL optional in the pattern so every pre-existing and every
+// new line keeps parsing exactly as written; group 2 (project), group 5
+// (durationMs) and group 6 (tier) are undefined/null for lines that never
+// carried them.
+const LEDGER_RE = /^(\S+) (?:\[([^\]]+)\] )?(.+) tokens=(\d+)(?:\s+duration_ms=(\d+))?(?:\s+tier=(\S+))?$/;
 
 function parseLedgerLine(line) {
   const m = line.match(LEDGER_RE);
@@ -183,7 +190,9 @@ function parseLedgerLine(line) {
     project: project || null,
     robot,
     tokens: Number(tokens),
-    durationMs: Number(durationMs),
+    // v22.15.0: absent means the write-time guard declined to claim a
+    // number, not zero -- never coerce this to 0, here or downstream.
+    durationMs: durationMs !== undefined ? Number(durationMs) : null,
     tier: tier || null,
   };
 }
@@ -216,6 +225,51 @@ function readAllLedgerRows() {
     if (parsed) rows.push(parsed);
   }
   return rows;
+}
+
+// ------------------------------------------------------- duration integrity
+// v22.15.0's SECOND, separate guard. hooks/otto-trace.mjs's DURATION_CEILING_MS
+// only sees ONE transcript's own span at write time — it has no visibility
+// into any OTHER row. This is the complementary, read-time check: no row's
+// claimed duration_ms may exceed a fixed factor of the wall-clock gap since
+// the PREVIOUS row completed. Vector's own measurement of the real ledger:
+// 136 corrupt rows claimed more than 10x that gap — FACTOR=10 is that exact
+// line, not a guess.
+//
+// `rows` must be in the ledger's own write order (readAllLedgerRows()
+// already returns them that way; a hand-built fixture must match). Pure —
+// no I/O, so scripts/audit-ledger-durations.mjs and the test suite can call
+// it against a real ledger or a seeded fixture without drift between them.
+export const LEDGER_ANOMALY_FACTOR = 10;
+
+// NOT flagged: gapMs <= 0 (a same-timestamp or out-of-order pair of rows).
+// v22.15.0's concurrent dispatch waves mean two robots can legitimately
+// finish within the same second, or have their SubagentStop writes land
+// out of strict chronological order — there is no reliable "previous row"
+// basis for either one in that case, and flagging on it would manufacture
+// noise on exactly the mechanism this release ships. No basis, no flag —
+// same discipline computeFlags() already applies to a row with 0 priors.
+export function findLedgerAnomalies(rows, factor = LEDGER_ANOMALY_FACTOR) {
+  const anomalies = [];
+  for (let i = 1; i < rows.length; i++) {
+    const row = rows[i];
+    const prev = rows[i - 1];
+    if (row.durationMs === null || row.durationMs === undefined) continue; // the write-time guard already declined a number
+    const gapMs = new Date(row.ts).getTime() - new Date(prev.ts).getTime();
+    if (!Number.isFinite(gapMs) || gapMs <= 0) continue; // no reliable basis — never flagged
+    if (row.durationMs > factor * gapMs) {
+      anomalies.push({ index: i, ts: row.ts, robot: row.robot, durationMs: row.durationMs, gapMs, factor });
+    }
+  }
+  return anomalies;
+}
+
+// One human-readable line per anomaly, naming the row, the number, and why —
+// same "name the rule, name the fact" discipline every other deny/flag
+// reason in this codebase follows.
+export function describeLedgerAnomaly(a) {
+  return `ledger row ${a.index} (${a.ts}, ${a.robot}): duration_ms=${a.durationMs} is more than ${a.factor}x `
+    + `the ${a.gapMs}ms gap to the previous row's completion — not a plausible duration.`;
 }
 
 // Scopes to "this effort" (spec §4): the active goal anchor for the project
@@ -252,7 +306,12 @@ function formatK(tokens) {
   return `${Math.round(tokens / 1000)}K`;
 }
 
+// v22.15.0: a row can legitimately carry no duration at all (the write-time
+// guard declined a corrupt/out-of-bounds span) — `null`/`undefined` must
+// render as "no data," never as "0m00s". A fabricated zero on the READ side
+// would be the exact same lie the WRITE-side guard exists to stop.
 function formatDuration(ms) {
+  if (ms === null || ms === undefined || !Number.isFinite(ms)) return null;
   const totalSeconds = Math.round(ms / 1000);
   const m = Math.floor(totalSeconds / 60);
   const s = totalSeconds % 60;
@@ -364,7 +423,11 @@ function computeSpendReport() {
 
   const totalRuns = scoped.length;
   const crewMeasuredTokens = scoped.reduce((sum, r) => sum + r.tokens, 0);
-  const crewMeasuredDurationMs = scoped.reduce((sum, r) => sum + r.durationMs, 0);
+  // v22.15.0: rows with no duration (the write-time guard declined a
+  // corrupt/out-of-bounds span) contribute 0 to this sum, explicitly — a
+  // partial total is honest; a crash or a NaN is not, and neither is
+  // silently treating "unknown" as "zero-cost" anywhere but this rollup.
+  const crewMeasuredDurationMs = scoped.reduce((sum, r) => sum + (r.durationMs || 0), 0);
 
   const deptTotals = new Map();
   for (const r of scoped) {
@@ -559,6 +622,7 @@ if (isMainModule()) {
 // report.mjs) — the module itself never imports these from outside.
 export {
   parseLedgerLine,
+  readAllLedgerRows,
   departmentForRobot,
   computeFlags,
   computeSpendReport,

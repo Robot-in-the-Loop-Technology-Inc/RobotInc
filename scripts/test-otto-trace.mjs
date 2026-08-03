@@ -271,6 +271,109 @@ record('computeLedgerEntry: takes the LAST usage snapshot, not the sum — regre
   assert(entry.durationMs === 30000, `expected duration 30000ms (first-to-last timestamp), got ${entry.durationMs}`);
 });
 
+// ================================================ v22.15.0 DURATION GUARD
+// Live defect found in shipped code: duration = last-transcript-timestamp
+// minus first. When a subagent transcript spans more than one run (a
+// resumed/reused session file), that span is not a duration — Vector
+// measured the real ledger and found a 69.6-HOUR "dispatch." The guard:
+// write NO duration field at all for an inverted or out-of-ceiling span,
+// rather than a fabricated number (0, via the old Math.max clamp, or a
+// number in the hours).
+const usage = (n) => ({ input_tokens: 1, output_tokens: n, cache_creation_input_tokens: 0, cache_read_input_tokens: 0 });
+
+record('computeLedgerEntry: a span past the 90-minute ceiling returns durationMs: null, not a fabricated large number', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'otto-trace-transcript-'));
+  scratchDirs.push(dir);
+  const p = join(dir, 'agent.jsonl');
+  writeTranscript(p, [
+    { ts: '2026-07-15T00:00:00.000Z', usage: usage(1) },
+    { ts: '2026-07-15T02:00:00.001Z', usage: usage(2) }, // 2h00m00.001s — 1ms past 90 minutes
+  ]);
+  const entry = computeLedgerEntry(p);
+  assert(entry !== null, 'expected an entry (tokens exist)');
+  assert(entry.durationMs === null, `expected durationMs: null past the ceiling, got ${entry.durationMs}`);
+});
+
+record('computeLedgerEntry: a span AT exactly the 90-minute ceiling still returns a real number (fencepost)', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'otto-trace-transcript-'));
+  scratchDirs.push(dir);
+  const p = join(dir, 'agent.jsonl');
+  writeTranscript(p, [
+    { ts: '2026-07-15T00:00:00.000Z', usage: usage(1) },
+    { ts: '2026-07-15T01:30:00.000Z', usage: usage(2) }, // exactly 90 minutes
+  ]);
+  const entry = computeLedgerEntry(p);
+  assert(entry.durationMs === 90 * 60 * 1000, `expected exactly 5400000ms at the fencepost, got ${entry.durationMs}`);
+});
+
+record('computeLedgerEntry: the real regression case (a 69.6-hour "dispatch") returns null, never the fabricated number', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'otto-trace-transcript-'));
+  scratchDirs.push(dir);
+  const p = join(dir, 'agent.jsonl');
+  writeTranscript(p, [
+    { ts: '2026-07-12T12:00:00.000Z', usage: usage(1) },
+    { ts: '2026-07-15T09:36:00.000Z', usage: usage(2) }, // 69.6 hours later
+  ]);
+  const entry = computeLedgerEntry(p);
+  assert(entry.durationMs === null, `expected null for the real 69.6h regression case, got ${entry.durationMs}`);
+});
+
+record('computeLedgerEntry: INVERTED timestamps (last before first) return durationMs: null, never the old fabricated 0', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'otto-trace-transcript-'));
+  scratchDirs.push(dir);
+  const p = join(dir, 'agent.jsonl');
+  // A corrupt/out-of-order transcript: the LAST entry's own timestamp reads
+  // EARLIER than the FIRST entry's. Before this fix, Math.max(0, last-first)
+  // silently turned this negative gap into a fabricated `duration_ms=0` —
+  // exactly the "fabricated 0 standing in for unknown" this file's header
+  // already forbids for tokens.
+  writeTranscript(p, [
+    { ts: '2026-07-15T02:00:00.000Z', usage: usage(1) },
+    { ts: '2026-07-15T01:00:00.000Z', usage: usage(2) },
+  ]);
+  const entry = computeLedgerEntry(p);
+  assert(entry !== null, 'expected an entry (tokens exist)');
+  assert(entry.durationMs === null, `regression: inverted timestamps must return null, not a fabricated 0, got ${entry.durationMs}`);
+});
+
+record('run() ledger line OMITS duration_ms entirely when the guard declines the span (ceiling breach)', () => {
+  const { configDir, projectDir } = freshDirs();
+  withClaudeDir(projectDir);
+  const transcriptDir = mkdtempSync(join(tmpdir(), 'otto-trace-transcript-'));
+  scratchDirs.push(transcriptDir);
+  const p = join(transcriptDir, 'agent.jsonl');
+  writeTranscript(p, [
+    { ts: '2026-07-15T00:00:00.000Z', usage: usage(1) },
+    { ts: '2026-07-16T00:00:00.000Z', usage: usage(2) }, // 24 hours later
+  ]);
+  run(
+    { agent_type: `robotinc:${CREW_ID}`, last_assistant_message: 'ok', cwd: projectDir, agent_transcript_path: p },
+    { env: {}, home: configDir }
+  );
+  const ledger = readLog(join(projectDir, '.claude'), 'otto-ledger.log');
+  assert(ledger.length > 0, 'expected a ledger line to be written (tokens still exist)');
+  assert(!/duration_ms=/.test(ledger), `regression: a duration_ms= segment appeared for a guarded-out span: ${ledger}`);
+  assert(/tokens=\d+\n/.test(ledger) || /tokens=\d+ tier=/.test(ledger), `expected the line to go straight from tokens to end/tier with no duration segment, got: ${ledger}`);
+});
+
+record('run() ledger line still carries a real duration_ms for a normal, in-bounds span', () => {
+  const { configDir, projectDir } = freshDirs();
+  withClaudeDir(projectDir);
+  const transcriptDir = mkdtempSync(join(tmpdir(), 'otto-trace-transcript-'));
+  scratchDirs.push(transcriptDir);
+  const p = join(transcriptDir, 'agent.jsonl');
+  writeTranscript(p, [
+    { ts: '2026-07-15T00:00:00.000Z', usage: usage(1) },
+    { ts: '2026-07-15T00:06:18.000Z', usage: usage(2) }, // 378s — a real WORKSHOP-median-shaped run
+  ]);
+  run(
+    { agent_type: `robotinc:${CREW_ID}`, last_assistant_message: 'ok', cwd: projectDir, agent_transcript_path: p },
+    { env: {}, home: configDir }
+  );
+  const ledger = readLog(join(projectDir, '.claude'), 'otto-ledger.log');
+  assert(ledger.includes('duration_ms=378000'), `expected duration_ms=378000 for an in-bounds span, got: ${ledger}`);
+});
+
 record('run() writes a ledger line using the last-snapshot total, keyed by robot name (Fix 1 + Fix 2 together)', () => {
   const { configDir, projectDir } = freshDirs();
   withClaudeDir(projectDir);
@@ -536,6 +639,22 @@ record('viewer parseLedgerLine: still parses a legacy UNTAGGED line, project com
 record('viewer parseLedgerLine: garbage input returns null, never throws', () => {
   assert(parseLedgerLine('not a ledger line at all') === null, 'expected null on garbage');
   assert(parseLedgerLine('') === null, 'expected null on empty string');
+});
+
+// ================================================ v22.15.0: duration_ms itself optional
+record('viewer parseLedgerLine: a v22.15.0 line with NO duration_ms (guarded out) still parses, durationMs: null', () => {
+  const line = '2026-07-15T00:00:00.000Z [RobotInc] Bitforge tokens=137202 tier=T2';
+  const parsed = parseLedgerLine(line);
+  assert(parsed !== null, 'expected a parse of the no-duration shape');
+  assert(parsed.tokens === 137202 && parsed.tier === 'T2', `tokens/tier parsing disturbed: ${JSON.stringify(parsed)}`);
+  assert(parsed.durationMs === null, `expected durationMs: null (never 0, never NaN), got ${parsed.durationMs}`);
+});
+
+record('viewer parseLedgerLine: a v22.15.0 line with NEITHER duration_ms NOR tier still parses cleanly', () => {
+  const line = '2026-07-15T00:00:00.000Z [RobotInc] Bitforge tokens=137202';
+  const parsed = parseLedgerLine(line);
+  assert(parsed !== null, 'expected a parse');
+  assert(parsed.durationMs === null && parsed.tier === null, `expected both null, got ${JSON.stringify(parsed)}`);
 });
 
 // ============================================================ real subprocess (end-to-end)

@@ -94,8 +94,12 @@ function configDirOf(projectDir) {
 
 function ledgerLine({ ts, project, robot, tokens, durationMs, tier }) {
   const proj = project ? ` [${project}]` : '';
+  // v22.15.0: durationMs is optional — null/undefined omits the segment
+  // entirely, the same shape hooks/otto-trace.mjs's guard now writes for a
+  // corrupt/out-of-bounds span.
+  const d = durationMs !== null && durationMs !== undefined ? ` duration_ms=${durationMs}` : '';
   const t = tier ? ` tier=${tier}` : '';
-  return `${ts}${proj} ${robot} tokens=${tokens} duration_ms=${durationMs}${t}`;
+  return `${ts}${proj} ${robot} tokens=${tokens}${d}${t}`;
 }
 
 function writeLedger(projectDir, rows) {
@@ -180,6 +184,10 @@ record('formatK rounds to the nearest K, matching the spec\'s worked example', (
 record('formatDuration renders m/s the way the mockup and spec do', () => {
   assert(formatDuration(410000) === '6m50s', `expected "6m50s", got "${formatDuration(410000)}"`);
   assert(formatDuration(55000) === '0m55s', `expected "0m55s", got "${formatDuration(55000)}"`);
+});
+record('formatDuration(null/undefined) returns null, never "0m00s" (v22.15.0 — a row can carry no duration at all)', () => {
+  assert(formatDuration(null) === null, `expected null, got "${formatDuration(null)}"`);
+  assert(formatDuration(undefined) === null, `expected null, got "${formatDuration(undefined)}"`);
 });
 
 // ============================================================ the threshold, each condition individually (spec §8/§11)
@@ -374,6 +382,25 @@ await recordAsync('computeSpendReport: known ledger -> department rollup and per
   assert(report.auditState === 'flagged', `expected "flagged", got "${report.auditState}"`);
   assert(report.flags.length === 1, `expected exactly 1 flag, got ${report.flags.length}`);
   assert(report.flags[0].message.includes('2.3×'), `flag message wrong: ${report.flags[0].message}`);
+});
+
+await recordAsync('computeSpendReport: a row with NO duration_ms (v22.15.0 guard) never crashes the report and never renders as "0m00s"', async () => {
+  const projectDir = freshProjectDir();
+  writeLedger(projectDir, [
+    { ts: '2026-07-22T10:00:00.000Z', project: 'demo', robot: 'Sonar', tokens: 187300, durationMs: 410000, tier: 'T3' },
+    // Guarded out at write time -- omit durationMs entirely, exactly the
+    // shape hooks/otto-trace.mjs now writes for a corrupt/out-of-bounds span.
+    { ts: '2026-07-22T10:05:00.000Z', project: 'demo', robot: 'Vector', tokens: 138400, durationMs: null, tier: 'T2' },
+  ]);
+  const report = await loadSpendReport(configDirOf(projectDir));
+  assert(report.totalRuns === 2, `expected 2 runs, got ${report.totalRuns}`);
+  // The sum only reflects the ONE row with a real duration -- a partial,
+  // honest total, never a crash and never a NaN.
+  assert(report.crewMeasuredDurationMs === 410000, `expected the sum to reflect only the known-duration row, got ${report.crewMeasuredDurationMs}`);
+  const vectorRow = report.robots.find((r) => r.robot === 'Vector');
+  assert(vectorRow.duration === null, `regression: a row with no duration must render duration: null, never "0m00s", got ${JSON.stringify(vectorRow.duration)}`);
+  const sonarRow = report.robots.find((r) => r.robot === 'Sonar');
+  assert(sonarRow.duration === '6m50s', `the known-duration row must still render normally, got ${sonarRow.duration}`);
 });
 
 record('computeSpendReport: crew-measured and Otto-estimate are never summed -- Otto\'s figure is honestly absent, not fabricated', () => {

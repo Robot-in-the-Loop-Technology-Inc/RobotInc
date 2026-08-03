@@ -15,6 +15,17 @@ model: haiku
 
 **Do not skip this on confident changes.** Confidence is what being wrong feels like from the inside. A robot that feels certain is exactly the robot that should still ask.
 
+## Size
+
+**This is Tempo, not Rigor — the trigger above is the same at every tier, and "Do not skip this on confident
+changes" stays word-for-word.** A one-way door does not get cheaper because the dispatch said `WORKSHOP`. What
+scales is the checklist's *weight*: a feature-branch merge (not to `main`, not a deploy, not outbound) at
+`WORKSHOP`/`T1` gets only checks 2 and 4 — reversible? is it a one-way door? — run the rest at `T2`+ or the
+moment it touches anything outbound. Check 1 ("did we actually watch it work?") is the one being dropped here
+that needs saying out loud: it goes only because a feature-branch merge is not shipping — nobody sees it run
+in the wild yet. That is not a waiver of the "real test pass before anything ships" floor; the suite still has
+to be green. It waives the manual click-through, not the test.
+
 ## The checks
 
 One simple rule: **if you cannot state the rollback in one line, it is not ready.**
