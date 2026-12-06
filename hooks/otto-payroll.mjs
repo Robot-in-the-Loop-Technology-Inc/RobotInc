@@ -45,6 +45,7 @@ import { join } from 'node:path';
 import { homedir } from 'node:os';
 import { pathToFileURL } from 'node:url';
 import { STOCK_AGENT_IDS, listMdBasenames } from './otto-facts.mjs';
+import { isOn } from './otto-mode.mjs';
 
 // Session-scoped first/second tracking (spec §5) and the sighting log (§7.2).
 const SEEN_FILE = '.otto-payroll-seen.json';
@@ -320,6 +321,8 @@ function isMainModule() {
 if (isMainModule()) {
   try {
     const payload = JSON.parse(readStdin() || '{}');
+    // On/off switch (hooks/otto-mode.mjs): crew off -> this hook has no opinion.
+    if (!isOn(payload.cwd || process.cwd())) process.exit(0);
     const result = evaluate(payload);
     if (result.decision === 'deny') {
       console.log(

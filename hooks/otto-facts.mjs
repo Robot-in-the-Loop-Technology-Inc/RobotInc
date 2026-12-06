@@ -80,6 +80,7 @@ import { pathToFileURL } from 'node:url';
 // sides of the cycle see a live, initialized binding regardless of which
 // module started evaluating first.
 import { readActiveGoal, countGoalFlags } from './otto-goal-lib.mjs';
+import { isOn } from './otto-mode.mjs';
 
 export const FACTS_HEADER = '[RobotInc facts] authoritative -- do NOT shell out to recompute:';
 
@@ -615,7 +616,14 @@ if (isMainModule()) {
       // Malformed or empty stdin: cwd falls back to process.cwd() below, same
       // as every other hook in this plugin.
     }
-    console.log(formatFacts(computeFacts(payload)));
+    // On/off switch (hooks/otto-mode.mjs): when the crew is off, emit only the
+    // header + otto_mode=off, so a session that still loaded Otto knows to
+    // stand down, and a plain session pays one short line.
+    if (!isOn(payload.cwd || process.cwd())) {
+      console.log(`${FACTS_HEADER}\notto_mode=off`);
+    } else {
+      console.log(`${formatFacts(computeFacts(payload))}\notto_mode=on`);
+    }
   } catch {
     // Fail hard-silent: print NOTHING. A partially-printed or malformed facts
     // block is worse than none -- the protocol's fallback path only engages

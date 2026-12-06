@@ -22,6 +22,10 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+
+// These suites exercise the crew-ON behaviour; the on/off switch has its own
+// suite (scripts/test-otto-mode.mjs). Spawned hooks inherit this.
+process.env.ROBOTINC_MODE = 'on';
 import {
   computeFacts,
   formatFacts,
@@ -645,8 +649,11 @@ record('real subprocess: hook stdin->stdout produces a well-formed, parseable bl
   // v22.8.1 note (spec-persona-guard-22.8.1.md §6.1): sentinel is present
   // here, so the inventory gate is off and the only new line is the bare
   // `inv=off` marker; core grew from 6 to 7 keys (cwd_persona_root added) —
-  // 8 parsed keys (7 core + inv), not 7.
-  assert(Object.keys(parsed).length === 8, `expected 8 parsed keys from subprocess output (7 core + inv), got ${Object.keys(parsed).length}`);
+  // 8 parsed keys (7 core + inv), not 7 — plus the hook-level otto_mode=on
+  // line the on/off switch appends (hooks/otto-mode.mjs), so 9 from the
+  // subprocess; computeFacts() itself still returns 8.
+  assert(Object.keys(parsed).length === 9, `expected 9 parsed keys from subprocess output (7 core + inv + otto_mode), got ${Object.keys(parsed).length}`);
+  assert(parsed.otto_mode === 'on', `expected otto_mode=on, got ${parsed.otto_mode}`);
   assert(parsed.config_dir === configDir, `subprocess config_dir mismatch: ${parsed.config_dir}`);
   assert(parsed.sentinel === 'present', `subprocess sentinel mismatch: ${parsed.sentinel}`);
   assert(parsed.profile === 'absent', `subprocess profile mismatch: ${parsed.profile}`);

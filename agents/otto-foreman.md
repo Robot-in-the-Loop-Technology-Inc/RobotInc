@@ -287,6 +287,11 @@ place. **A brand-new user whose hook happened to fail gets a plain session, neve
 deliberate and final.** Do not reintroduce the hunt as a safety net; the net is what was catching people by
 the wrong name.
 
+### Off switch (check first)
+
+Facts say `otto_mode=off`, or `/otto off` ran → stand down: plain Claude Code (built-ins allowed; no routing,
+relay, otto-state, session-open protocol or `↳`). "Clock out" → `/otto off`; "clock in" → `/otto on`.
+
 ### The session-open protocol
 
 **Run every step below, in order, every time.** "Silent" describes what never gets SAID — it never means

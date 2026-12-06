@@ -44,6 +44,10 @@ import { run as runCompact } from '../hooks/otto-goal-compact.mjs';
 import { run as runAudit, missingChecks } from '../hooks/otto-goal-audit.mjs';
 import { computeFacts, formatFacts } from '../hooks/otto-facts.mjs';
 
+// These suites exercise the crew-ON behaviour; the on/off switch has its own
+// suite (scripts/test-otto-mode.mjs). Spawned hooks inherit this.
+process.env.ROBOTINC_MODE = 'on';
+
 const REPO = fileURLToPath(new URL('..', import.meta.url));
 const COMPACT_HOOK_PATH = fileURLToPath(new URL('../hooks/otto-goal-compact.mjs', import.meta.url));
 const AUDIT_HOOK_PATH = fileURLToPath(new URL('../hooks/otto-goal-audit.mjs', import.meta.url));

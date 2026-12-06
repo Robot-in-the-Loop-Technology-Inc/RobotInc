@@ -26,6 +26,7 @@ import { appendFileSync, existsSync, readFileSync } from 'node:fs';
 import { join, basename } from 'node:path';
 import { homedir } from 'node:os';
 import { pathToFileURL } from 'node:url';
+import { isOn } from './otto-mode.mjs';
 
 // Badge + name per robot. The badge is the crew's identity in the trace; the
 // matching `color:` in each agent's frontmatter tints the native subagent UI.
@@ -364,6 +365,8 @@ function isMainModule() {
 if (isMainModule()) {
   try {
     const payload = JSON.parse(readStdin() || '{}');
+    // On/off switch (hooks/otto-mode.mjs): crew off -> this hook has no opinion.
+    if (!isOn(payload.cwd || process.cwd())) process.exit(0);
     run(payload);
   } catch {
     // Fail soft, always. A logging hook must never break a run, and the hook

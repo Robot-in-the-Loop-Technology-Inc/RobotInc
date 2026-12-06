@@ -77,6 +77,7 @@ import { pathToFileURL } from 'node:url';
 // fail-open). This REPLACES the old hardcoded BUILTINS name list; see
 // hooks/otto-payroll.mjs and docs/spec-payroll-rule-22.14.0.md.
 import { onPayroll } from './otto-payroll.mjs';
+import { isOn } from './otto-mode.mjs';
 
 // [badge, name, role] — identical map to hooks/otto-trace.mjs. Otto 🧰 (the
 // main thread) never appears here; he is never dispatched as a Task.
@@ -628,6 +629,8 @@ function isMainModule() {
 if (isMainModule()) {
   try {
     const payload = JSON.parse(readStdin() || '{}');
+    // On/off switch (hooks/otto-mode.mjs): crew off -> this hook has no opinion.
+    if (!isOn(payload.cwd || process.cwd())) process.exit(0);
     run(payload);
   } catch {
     // Fail soft, always — malformed stdin, a payload shape that shifted

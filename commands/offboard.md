@@ -14,6 +14,10 @@ it, and remove only what you say yes to. It ends by printing the exact command t
 
 Ask, in plain language, before running anything below:
 
+- **"I just want to work without the robots."** → This is not an uninstall. Run `/otto off` (this project) or
+  `/otto off --global` (everywhere). The crew is off by default since 23.0.0; this only matters if it was
+  switched on. Stop here.
+
 - **"Just pause it — I might come back."** → Print `/plugin disable robotinc@robotinc` and explain plainly:
   the plugin stays installed, nothing is touched or deleted, hooks stop firing after `/reload-plugins` or a
   restart, and it's reversible any time with `/plugin enable robotinc@robotinc`. Stop here — no inventory, no
@@ -68,7 +72,19 @@ Pause only (fully reversible, nothing removed):
 Finish removing RobotInc:
   /plugin uninstall robotinc@robotinc
   (or from a terminal: claude plugin uninstall robotinc@robotinc)
+
+Still running after uninstall? Uninstall only removes the USER scope by default.
+  claude plugin list                                       # every scope it is still installed at
+  claude plugin uninstall robotinc@robotinc --scope project
+  claude plugin uninstall robotinc@robotinc --scope local
+  claude plugin uninstall otto@robotinc                    # the pre-16.2.0 name, if listed
+Then start a NEW session: a running or resumed session keeps the agent it started with.
 ```
+
+Before printing that, check (read-only) for the other things that keep the crew alive after an uninstall and
+name any you find: an `"agent": "otto-foreman"` or `"robotinc:otto-foreman"` line in `<config>/settings.json`,
+`./.claude/settings.json` or `./.claude/settings.local.json`; `enabledPlugins` naming robotinc in those files;
+and a `CLAUDE_CODE_SUBAGENT_MODEL` env setting.
 
 > **Do not run `/plugin marketplace remove robotinc`.** It removes every plugin from that marketplace, not
 > just this one — if you ever add another plugin from the same source, that command takes it down too.

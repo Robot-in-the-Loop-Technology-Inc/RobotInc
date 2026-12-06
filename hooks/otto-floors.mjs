@@ -79,6 +79,7 @@ import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { isAbsolute, join } from 'node:path';
 import { homedir } from 'node:os';
 import { pathToFileURL } from 'node:url';
+import { isOn } from './otto-mode.mjs';
 
 const LEDGER_FILE = '.otto-floors.json';
 // Safety backstops, not tuned budgets — identical constants and identical
@@ -282,6 +283,8 @@ function isMainModule() {
 if (isMainModule()) {
   try {
     const payload = parsePayload(readStdin());
+    // On/off switch (hooks/otto-mode.mjs): crew off -> this hook has no opinion.
+    if (!isOn(payload.cwd || process.cwd())) process.exit(0);
     const result = evaluate(payload);
     if (result.decision === 'deny') {
       console.log(

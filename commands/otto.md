@@ -1,5 +1,27 @@
 ---
-description: Provision your robot company — interview, seat you in the org, tailor the departments, tune Claude Code.
+description: "Provision your robot company, or switch the crew: /otto on | off | status [--global]. Plain /otto runs the interview."
+argument-hint: "[on|off|status] [--global]"
+---
+## 0. The on/off switch: check `$ARGUMENTS` first
+
+If `$ARGUMENTS` starts with `on`, `off` or `status`, do **only** this, then stop. No interview, no routing,
+no relay line, no otto-state write:
+
+```
+node "${CLAUDE_PLUGIN_ROOT}/hooks/otto-mode.mjs" $ARGUMENTS --cwd="$PWD"
+```
+
+If `${CLAUDE_PLUGIN_ROOT}` was not expanded, find the script with
+`ls -d <config>/plugins/cache/*/robotinc/*/hooks/otto-mode.mjs` (newest version) and run that. Print the
+script's output to the human verbatim. Then obey its first line for the rest of this session: after `off`,
+work as plain Claude Code (built-in agents allowed, no robots, no relay, no otto-state); after `on`, route as
+Otto from the next request. Explicitly invoking this command is the human's consent to the settings change it
+makes, so no second confirmation is needed. Scope is the current project unless `--global` is given; project
+scope writes `.claude/otto-mode` and `.claude/settings.local.json`, never the team-shared settings file.
+
+With no argument (plain `/otto`), first run `... otto-mode.mjs on --cwd="$PWD"` the same way, so the company
+you are about to provision is actually switched on for this project, then continue below.
+
 ---
 > **`<config>` = the Claude config directory: the `CLAUDE_CONFIG_DIR` environment variable if set, otherwise
 > `~/.claude`. **Check it; never hardcode the path** — a user who moves their config would otherwise get a crew
