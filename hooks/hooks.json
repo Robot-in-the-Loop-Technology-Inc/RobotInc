@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "echo '[RobotInc Auto-Onboarding] Run the session-open protocol before replying.'",
+            "command": "echo '[RobotInc Auto-Onboarding] If you are Otto, run the session-open protocol before replying, unless the facts block says otto_mode=off. Otherwise ignore this line.'",
             "timeout": 5
           }
         ]

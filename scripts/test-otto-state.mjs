@@ -47,6 +47,10 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+
+// These suites exercise the crew-ON behaviour; the on/off switch has its own
+// suite (scripts/test-otto-mode.mjs). Spawned hooks inherit this.
+process.env.ROBOTINC_MODE = 'on';
 import {
   run,
   slugify,

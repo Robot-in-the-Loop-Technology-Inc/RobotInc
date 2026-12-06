@@ -675,6 +675,9 @@ if (commands.includes('otto-publish.md')) fail('commands/otto-publish.md is main
     'hooks.json', 'otto-trace.mjs', 'otto-state.mjs', 'otto-facts.mjs',
     'otto-goal-lib.mjs', 'otto-goal-compact.mjs', 'otto-goal-audit.mjs',
     'otto-payroll.mjs', 'otto-floors.mjs',
+    // v23.0.0: the on/off switch — a library every hook imports plus the CLI
+    // the /otto command and the clock skill call. Not wired in hooks.json.
+    'otto-mode.mjs',
   ];
   const extra = hookFiles.filter((f) => !EXPECTED_HOOK_FILES.includes(f));
   if (extra.length) fail(`unexpected files in hooks/: ${extra.join(', ')} — a new hook is a new runtime dependency; see README`);
@@ -1199,8 +1202,31 @@ if (commands.includes('otto-publish.md')) fail('commands/otto-publish.md is main
   const settings = JSON.parse(read('settings.json'));
   const bad = Object.keys(settings).filter((k) => !['agent', 'subagentStatusLine'].includes(k));
   if (bad.length) fail(`settings.json: unsupported keys (silently ignored by Claude Code): ${bad.join(', ')}`);
-  if (settings.agent !== 'otto-foreman') fail(`settings.json: agent must be "otto-foreman" (got "${settings.agent}")`);
-  if (!agentFiles.includes(settings.agent + '.md')) fail(`settings.json: agent "${settings.agent}" has no agents/${settings.agent}.md`);
+  // v23.0.0: the crew is OFF by default. Shipping a plugin-level `agent` would
+  // force Otto's prompt into every session of everyone who installs this,
+  // with no way to work without the crew short of uninstalling. Opt-in lives
+  // in hooks/otto-mode.mjs (`/otto on`), which writes the user's own settings.
+  if ('agent' in settings) fail('settings.json: must not set "agent" — the crew is opt-in (/otto on), see hooks/otto-mode.mjs');
+}
+
+// ------------------------------------------------------------ on/off switch
+// Every Node hook must consult the switch before doing anything, or "off"
+// is a lie: a hook that keeps writing state or denying dispatches while the
+// human asked for plain Claude Code is exactly the bug this closes.
+{
+  const modeLib = read('hooks/otto-mode.mjs');
+  if (!/export function resolveMode/.test(modeLib)) fail('hooks/otto-mode.mjs: resolveMode export missing');
+  if (!/return \{ mode: 'off', source: 'default' \}/.test(modeLib)) fail('hooks/otto-mode.mjs: default mode must be off');
+  const wired = JSON.stringify(JSON.parse(read('hooks/hooks.json')));
+  const scripts = [...new Set([...wired.matchAll(/hooks\/(otto-[a-z-]+\.mjs)/g)].map((m) => m[1]))];
+  for (const f of scripts) {
+    const src = read(`hooks/${f}`);
+    if (!/import \{ isOn \} from '\.\/otto-mode\.mjs'/.test(src) || !/isOn\(payload\.cwd \|\| process\.cwd\(\)\)/.test(src)) {
+      fail(`hooks/${f}: wired in hooks.json but never consults the on/off switch (import isOn from ./otto-mode.mjs and gate on it)`);
+    }
+  }
+  const otto = read('commands/otto.md');
+  if (!/otto-mode\.mjs/.test(otto)) fail('commands/otto.md: must route on/off/status to hooks/otto-mode.mjs');
 }
 
 // ---------------------------------------------------------------- manifests

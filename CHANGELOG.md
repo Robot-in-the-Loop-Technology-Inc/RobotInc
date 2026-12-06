@@ -1,5 +1,36 @@
 # Changelog
 
+## 23.0.0 — 2026-12-06
+
+**The crew is now off by default, with a reliable on/off switch. Breaking: installing no longer makes Otto the
+main agent.**
+
+### What changes for the user
+
+- **Off by default.** The plugin no longer ships `"agent": "otto-foreman"`. A session is plain Claude Code
+  until you switch the crew on. Existing users: run `/otto on` (per project) or `/otto on --global` to get the
+  old always-on behaviour back.
+- **`/otto on | off | status [--global]`**, plus plain-word control through the new `clock` skill ("clock in",
+  "clock out", "work without the robots"). `ROBOTINC_MODE=on|off` overrides everything for one launch.
+- **Off is real.** Every hook reads the switch on every fire and stays silent when off: no state writes, no
+  ledger, no payroll denials, no floors checks. Mid-session `off` takes effect at once; unloading Otto's
+  prompt needs a new session (Claude Code fixes the main agent at session start), and `/otto status` says so.
+- **Uninstall that sticks.** README and `/offboard` now explain that `claude plugin uninstall` removes only
+  the user scope by default, and how to clear project/local scopes, the pre-16.2.0 `otto@robotinc` name, and
+  leftover `agent` lines.
+
+### Internals
+
+- `hooks/otto-mode.mjs`: resolution order env → `<cwd>/.claude/otto-mode` → `<config>/otto-mode` → `off`.
+  Project scope writes `.claude/settings.local.json`, never the shared `.claude/settings.json`. Malformed
+  settings files are left untouched.
+- `otto-facts.mjs` appends `otto_mode=on|off`; when off it emits only the header and `otto_mode=off`.
+- SessionStart trigger text is conditional ("If you are Otto ... unless otto_mode=off"), still a
+  zero-dependency apostrophe-free `echo`.
+- `validate.mjs`: plugin `settings.json` must not set `agent`; every hook wired in `hooks.json` must import and
+  gate on `isOn`; `/otto` must route to the switch.
+- New `scripts/test-otto-mode.mjs` (19 tests, including real-subprocess silence checks with crew-on controls).
+
 ## 22.15.0 — 2026-08-02
 
 **Speed and efficiency without capability loss: three mechanisms (rigor tiers, concurrent dispatch, prompt trim) plus flow mode, floors gate (floor 1a), and a ledger duration guard.**

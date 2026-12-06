@@ -47,7 +47,7 @@ You never have to run a command, learn a name, or read a manual to get the value
 if you want to re-run that deliberately, or re-seat yourself later. It is a shortcut — never the price of
 admission.)*
 
-Nothing gets generated. The crew, the 38 skills, and the routing already exist on disk, byte for
+Nothing gets generated. The crew, the 39 skills, and the routing already exist on disk, byte for
 byte, the moment you install.
 
 ### Staying up to date
@@ -109,6 +109,23 @@ install the crew — and inherits updates automatically. No commands to remember
 }
 ```
 
+## On / off
+
+The crew is **off by default** (since 23.0.0): installing RobotInc changes nothing until you switch it on.
+Off means plain Claude Code: no Otto prompt, no routing, every hook silent.
+
+```
+/otto on              # this project: crew on (also: say "clock in")
+/otto off             # this project: plain Claude Code (also: "clock out", "work without the robots")
+/otto on --global     # every project, unless a project says off
+/otto status          # what is on, why, and what the next session loads
+ROBOTINC_MODE=off claude   # one launch, overrides everything
+```
+
+`off` silences every hook immediately, mid-session, and Otto stands down. Unloading Otto's prompt entirely
+takes a new session, because Claude Code picks the main agent at session start. `/otto status` says which.
+Project scope writes `.claude/otto-mode` and `.claude/settings.local.json`, never the team-shared settings.
+
 ## Uninstall
 
 Run `/robotinc:offboard` — it finds everything RobotInc left on this machine, shows you all of it, asks
@@ -123,6 +140,11 @@ If you already know what you want:
 ```
 
 or, from a terminal: `claude plugin uninstall robotinc@robotinc`.
+
+**Still running after an uninstall?** `uninstall` removes only the user scope by default. Run
+`claude plugin list`, then `claude plugin uninstall robotinc@robotinc --scope project` (or `--scope local`)
+for each scope still listed, remove any leftover `"agent": "...otto-foreman"` line from your settings files,
+and start a new session. If you only wanted to work without the crew, `/otto off` is enough.
 
 > **Do not run `/plugin marketplace remove robotinc`.** It removes every plugin from that marketplace, not
 > just this one — if you ever add another plugin from the same source, that command takes it down too.
@@ -236,8 +258,9 @@ Claude Code shows no consent dialog and no sandbox for plugin hooks — true of 
 install, this one included. The file is short and dependency-free. Read it before you install; that
 should take about a minute.
 
-Installing also sets `agent: otto-foreman`, so Claude Code speaks as Otto every session. Remove the
-plugin, or override `agent` in your own settings, and you're back to stock. `/otto` will separately
+Installing changes nothing on its own: the crew is off until you run `/otto on` (or `/otto`), which sets
+`agent: robotinc:otto-foreman` in that project's `.claude/settings.local.json` (or your global settings with
+`--global`) so Claude Code speaks as Otto. `/otto off` removes it and you're back to stock. `/otto` will separately
 propose changes to your `~/.claude/settings.json` — compaction threshold, a permissions allowlist,
 `permissions.deny` for retired departments — and always shows the diff first. It never connects an email
 account or a calendar without you saying so.

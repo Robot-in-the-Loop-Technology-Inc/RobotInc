@@ -48,6 +48,10 @@ import {
 } from '../hooks/otto-trace.mjs';
 import { parseLedgerLine } from '../viewer/server.mjs';
 
+// These suites exercise the crew-ON behaviour; the on/off switch has its own
+// suite (scripts/test-otto-mode.mjs). Spawned hooks inherit this.
+process.env.ROBOTINC_MODE = 'on';
+
 const HOOK_PATH = fileURLToPath(new URL('../hooks/otto-trace.mjs', import.meta.url));
 const results = [];
 const scratchDirs = [];

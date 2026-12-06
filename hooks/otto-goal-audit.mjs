@@ -59,6 +59,7 @@
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { readActiveGoal, writeGoalFlag, ANCHOR_SENTINEL } from './otto-goal-lib.mjs';
+import { isOn } from './otto-mode.mjs';
 
 function readStdin() {
   try {
@@ -121,6 +122,8 @@ function isMainModule() {
 if (isMainModule()) {
   try {
     const payload = JSON.parse(readStdin() || '{}');
+    // On/off switch (hooks/otto-mode.mjs): crew off -> this hook has no opinion.
+    if (!isOn(payload.cwd || process.cwd())) process.exit(0);
     run(payload);
   } catch {
     // Fail soft, always — malformed stdin, a payload shape that shifted

@@ -39,6 +39,7 @@
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { readActiveGoal, renderAnchorBlock, countGoalFlags } from './otto-goal-lib.mjs';
+import { isOn } from './otto-mode.mjs';
 
 function readStdin() {
   try {
@@ -78,6 +79,8 @@ if (isMainModule()) {
       // Malformed or empty stdin: cwd falls back to process.cwd() below, same
       // as every other hook in this plugin.
     }
+    // On/off switch (hooks/otto-mode.mjs): crew off -> this hook has no opinion.
+    if (!isOn(payload.cwd || process.cwd())) process.exit(0);
     const output = run(payload);
     if (output) console.log(output);
   } catch {

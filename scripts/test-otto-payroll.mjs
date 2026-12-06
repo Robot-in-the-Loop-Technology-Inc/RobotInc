@@ -34,6 +34,10 @@ import { fileURLToPath } from 'node:url';
 import { onPayroll, evaluate, denyReason } from '../hooks/otto-payroll.mjs';
 import { detectBuiltinNameList } from './no-builtin-list.mjs';
 
+// These suites exercise the crew-ON behaviour; the on/off switch has its own
+// suite (scripts/test-otto-mode.mjs). Spawned hooks inherit this.
+process.env.ROBOTINC_MODE = 'on';
+
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '..');
 const results = [];
 const scratchDirs = [];
