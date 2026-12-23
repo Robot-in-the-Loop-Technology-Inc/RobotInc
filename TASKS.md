@@ -10,7 +10,7 @@
 - [x] Model tiers: `config/model-tiers.json`, `scripts/sync-models.mjs`, `model_tiers=` fact, no model names in prose
 - [x] Otto 68K → 19.5K; robots ~16K → ~5.3K typical; `crew-handbook`, `session-open`, `goal-anchor`, `spend-footer`
 - [x] `huddle`, `shop-notes`, `skill-stocktake`, `second-look`; pace dial (quick / normal / thorough); memory limits enforced by `hooks/otto-notes.mjs`; 38 skills strengthened
-- [x] Validator gates, tests (338 passing), docs, changelog, version
+- [x] Validator gates, tests (339 passing), docs, changelog, version
 
 ## Open — needs a real session, in this order
 

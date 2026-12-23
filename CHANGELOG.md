@@ -109,7 +109,7 @@ Full engineering record, including what was measured live: `docs/spec-right-size
 
 ### Verified, and not
 
-**By test** (`node scripts/validate.mjs` green; 338 tests across twelve suites, all passing): the switch in
+**By test** (`node scripts/validate.mjs` green; 339 tests across twelve suites, all passing): the switch in
 every scope combination, from a subfolder, in a worktree, `--all`, `status`, `unplug`; the Stop notice, marker
 close-out, dormant reminder and usage log; payroll log-only; the tier line; tier sync.
 `claude plugin validate . --strict` passes.
