@@ -110,7 +110,7 @@ for (const f of agentFiles) {
     'tiers, not model names': ['model_tiers=', 'one tier up'],
     // v24.0.0: pace is the second dial. Without the floor sentence, "quick"
     // reads as licence to skip the ask at a one-way door.
-    'the pace dial': ['| **Quick** | **Normal** | **Thorough** |', 'Pace never moves a floor', '`defaultPace`'],
+    'the pace dial': ['| **Quick** | **Normal** | **Thorough** |', 'Pace never moves a floor', '`defaultPace`', 'never from your guess', 'Never ask on a Desk or One-robot ask'],
     'on-demand protocol skills': ['`session-open`', '`goal-anchor`', '`spend-footer`', '`huddle`', '`shop-notes`', '`stuck-loop`'],
     'ascii description rule': ['ASCII only'],
     'handoff notation': ['Glitchtrap > Bitforge'],

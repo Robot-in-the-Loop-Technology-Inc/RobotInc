@@ -162,6 +162,9 @@ you which, so you can overrule him with a word.
 | **Normal** | nothing | A confirmed goal on a feature or build, a review of anything that ships, a meeting only where it earns its time. |
 | **Thorough** | "take your time", "do it properly" | A meeting before the plan, review on everything, a pre-mortem, and a four-line look back at the end. |
 
+Otto never guesses the pace. If you have not said, have no saved default, and it is a team-sized job, he asks
+once and that answer holds for the whole piece of work. He never asks on a small request.
+
 Pace never lowers a safety floor: money, a deploy or a send is always ask-first, however quick.
 
 *"Just do it"*, *"get the team on it"*, *"full company"* change the lane on the spot. Anything through a one-way

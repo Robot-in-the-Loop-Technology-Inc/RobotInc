@@ -53,6 +53,9 @@ Full engineering record, including what was measured live: `docs/spec-right-size
   much process goes around it (goal file, meeting, review, what is offered for saving). "Fast" or "rough"
   strips it; "take your time" adds a meeting before the plan, review on everything, a pre-mortem and a
   four-line look back. `defaultPace` in the profile saves a preference. Pace never lowers a safety floor.
+  **Otto never guesses the pace.** It comes from the human's words, their saved default, or the pace already
+  set for that piece of work. With none of those on a Team or Company job he asks once, recommendation first,
+  and the answer holds for the whole effort. He never asks on a Desk or One-robot ask.
 - **How the crew decides follows what is known about group decisions.** Positions are given blind; each robot
   brings the fact only its craft would know; one named decider, the room advises; and when everyone agrees
   blind, a pre-mortem replaces a staged debate. `docs/doctrine.md` §5 maps each practice to the failure it
@@ -125,6 +128,8 @@ close-out, dormant reminder and usage log; payroll log-only; the tier line; tier
 | *"Have this reviewed before I ship it"* on a refund function with a planted bug, `T2` | Otto loaded `second-look`, dispatched Glitchtrap once. Verdict "Not ready": found the planted over-refund with file, line and the failing input, and that the test still passes with the guard deleted. 37 s. |
 | A ninth decision into a full decisions file | The hook refused the edit with its reason; Otto then proposed dropping the oldest line and showed old and new side by side. His replacing edit was stopped by Claude Code's own permission prompt for files under `.claude/` in headless mode, so the replacement landing was not seen live (it is covered by test). |
 | *"Quick and rough… get Holovox and Cathode to each give me a first stab"* | Otto said "Team job, quick, no meeting", sent both in one wave, relayed both. No goal file, no review, nothing offered for saving. 25 s. |
+| A three-robot pricing-page request with no pace stated | Otto named the lane and asked once before dispatching: "Quick first pass, or the proper version with review? I'd go quick." |
+| *"what does git stash do?"* and a one-robot pricing question, no pace stated | No pace question in either. The first was answered at the Desk in 6 s; the second went out as "One for Baudrate, normal pace." |
 | Crew off (`ROBOTINC_MODE=off`) with Otto still the main agent, asked to dispatch Bitforge | Declined to dispatch, said the crew is off and how to turn it on, offered to do it as plain Claude Code. |
 | Continuing a robot with SendMessage | Worked in the first huddle run: both robots were continued, not re-dispatched. |
 

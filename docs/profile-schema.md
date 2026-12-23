@@ -246,7 +246,8 @@ How much process goes around the work when the request does not say: meetings, r
 saving. `quick` strips it (no meeting, no review below a one-way door, nothing saved). `normal` is the default.
 `thorough` adds a meeting before the plan, review on everything, and a short look back at the end. It is
 separate from `defaultLane`, which decides who works on it. Plain words in the conversation ("quick", "take
-your time") override it for that piece of work. Pace never lowers a safety floor: a one-way door is always
+your time") override it for that piece of work. With no words and no saved value, Otto asks once on a
+team-sized job and offers to save the answer here; he never guesses. Pace never lowers a safety floor: a one-way door is always
 ask-first.
 
 ## `modelTiers`
