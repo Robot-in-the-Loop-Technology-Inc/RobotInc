@@ -72,7 +72,27 @@ Full engineering record, including what was measured live: `docs/spec-right-size
 
 ### Verified, and not
 
-VERIFIED_PLACEHOLDER
+**By test** (`node scripts/validate.mjs` green; 323 tests across eleven suites, all passing): the switch in
+every scope combination, from a subfolder, in a worktree, `--all`, `status`, `unplug`; the Stop notice, marker
+close-out, dormant reminder and usage log; payroll log-only; the tier line; tier sync.
+`claude plugin validate . --strict` passes.
+
+**Live, on Claude Code 2.1.357, headless, against this tree:**
+
+| Ask | Observed |
+|---|---|
+| *"what branch am I on?"* (returning user) | Answered by Otto. No dispatch. 6 s. |
+| A costed pricing question | One foreground dispatch to Baudrate, attributed block back. 63 s. |
+| *"Send Sonar off in the background… meanwhile what branch am I on?"* | Background dispatch; Otto answered and named who was out; the Stop notice printed `still working in the background: 🔷 Sonar (Research)…`; Claude Code woke Otto when Sonar finished and he relayed it. |
+| A huddle between Baudrate and Holovox | Both dispatched together, round one printed in each robot's own words, `↳ Holovox → Baudrate` question shown, close with decision and dissent. 28 s. (The first run skipped straight to round two without showing round one; the skill was tightened and the re-run is the one recorded.) |
+| Crew off (`ROBOTINC_MODE=off`) with Otto still the main agent, asked to dispatch Bitforge | Declined to dispatch, said the crew is off and how to turn it on, offered to do it as plain Claude Code. |
+| Continuing a robot with SendMessage | Worked in the first huddle run: both robots were continued, not re-dispatched. |
+
+**Not verified:** the Team and Company lanes end to end (a full build was not run); `/otto off --all` and
+`/otto unplug` inside an interactive session (covered by tests only); a resume or compaction of a real
+switched-off session (the hook's output is tested, the model's obedience after a real compaction is not);
+Windows and macOS; and whether the much smaller prompts change the quality of real work, which needs real
+sessions and the ledger to answer.
 
 ---
 

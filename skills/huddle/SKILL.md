@@ -34,7 +34,9 @@ robot and skip this.
 
    Give each robot only the question, never another robot's answer: they anchor on it.
 
-3. **Print each reply as it lands, verbatim, attributed.** No paraphrase, no merging two voices into one.
+3. **Print every round-one reply, verbatim and attributed, before you call any other tool.** The human watching
+   is the whole point: a round they did not see did not happen. No paraphrase, no merging two voices into one,
+   and never skip straight to round two, even when told not to pause.
 
        💰 Baudrate — Card up front. Free signups cost us support time and convert at 2%. I need Holovox's
        read on how hard it hits the top of the funnel.
@@ -45,7 +47,8 @@ robot and skip this.
    other?"* If they steer, the steer goes into round two. If they say go, or said up front not to pause,
    continue.
 
-5. **Round two, only if positions conflict or a robot asked another for something.** Continue the same robots
+5. **Round two, only if positions conflict.** If they agree and one merely asked the other for a number, that
+   is a follow-up for the close, not a round. Continue the same robots
    with SendMessage where the tool is available, so each keeps its context; otherwise re-dispatch with the
    round-one lines included. Each sees the others' positions and answers in under 80 words: what changed your
    mind, what you still hold. Print as they land. **Two rounds is the hard cap.**

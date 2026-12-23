@@ -1,55 +1,34 @@
-# v22.15.0 — Speed and efficiency: TASKS
+# v24.0.0 — Right-sized company: TASKS
 
-**Branch:** `feature/pace-and-waves` · **Status:** release-prep complete, ready for QA and merge · **Gate:** Floor 1a live red-proof + Glitchtrap full-branch pass
+**Branch:** `claude/determined-johnson-46owjo` · **Status:** built, validated, pushed; not merged · **Record:** `docs/spec-right-sized-24.0.0.md`
 
----
+## Done
 
-## Release artifacts (complete)
+- [x] Lanes (Desk / One robot / Team / Company) replace "Delegate by default" in Otto's prompt
+- [x] Completion contract: foreground default, relay as it lands, Stop notice, marker close-out (`hooks/otto-shift.mjs`)
+- [x] The switch: project-root resolver, `off --all`, status doctor, `unplug`, dormant reminder
+- [x] Model tiers: `config/model-tiers.json`, `scripts/sync-models.mjs`, `model_tiers=` fact, no model names in prose
+- [x] Otto 68K → 19.5K; robots ~16K → ~5.3K typical; `crew-handbook`, `session-open`, `goal-anchor`, `spend-footer`
+- [x] `huddle`, `shop-notes`, `skill-stocktake`
+- [x] Validator gates, tests (323 passing), docs, changelog, version
 
-- [x] **Version bump** (22.14.0 → 22.15.0)
-  - `.claude-plugin/plugin.json`: version field updated
-  - `RobotInc.md`: frontmatter version updated
-  - Status: done
+## Open — needs a real session, in this order
 
-- [x] **CHANGELOG.md entry for v22.15.0**
-  - Honest summary of three mechanisms (rigor tiers, concurrent dispatch, prompt trim)
-  - Flow mode section (offer model, exits, never persisted)
-  - Floors gate section (floor 1a shipped, floor 2 deferred)
-  - Ledger duration guard: plain statement that duration_ms was corrupt in 12% of rows carrying 87% of time; historical figures carry defect
-  - No unproven claims; outstanding proofs recorded as deferred
-  - Status: done
+- [ ] **Run a real build in the Company lane** and read the result: goal anchor fires, one huddle, waves relayed as they land, spend footer at the end.
+- [ ] **Measure the prompts.** After a week of normal use, `node scripts/audit-ledger.mjs`: compare median tokens and duration per dispatch against the 23.x baseline (WORKSHOP median 138K tokens, 6.3 min). If quality dropped anywhere, the fix is a shop note or a line back in that robot's file, not the whole block.
+- [ ] **Watch the Desk lane for over-reach.** If Otto answers something at the Desk that should have gone to an owner (money, legal, security), tighten the "It needs a robot when" list in his prompt.
+- [ ] `/otto off --all` and `/otto unplug --yes` in an interactive session on a machine with several projects.
+- [ ] A switched-off session through a real resume and a real compaction.
+- [ ] Windows and macOS pass of `scripts/test-otto-mode.mjs` and `scripts/test-otto-shift.mjs`.
 
-- [x] **TASKS.md re-sequencing**
-  - Moved from v22.14.0 payroll rule to v22.15.0 status
-  - Recorded known-outstanding items that must survive into next release
-  - Status: done
+## Deferred, deliberately
 
----
+- [ ] Split `roll-call` (20K) and `hiring-round` (17K) under the 8K skill ratchet. Needs a fresh first-meeting measurement; both run once per user.
+- [ ] Single hook dispatcher (one node process per event). ~35 ms per dispatch; requires rewriting the validator's per-script wiring gates.
+- [ ] `/otto status`: compare installed version with the latest release.
+- [ ] Viewer: show huddles and the "still out" list live.
 
-## Validation (complete)
-
-- [x] **Version consistency check**
-  - Grep all `22.14.0` references: only worktree stale copies and spec context remain
-  - `.claude-plugin/plugin.json` and `RobotInc.md` both at 22.15.0
-  - Status: done
-
-- [x] **Test suite baseline**
-  - `node scripts/validate.mjs`: ✓ valid (13 robots + otto-foreman, 38 skills, 3 commands, 8 hook scripts)
-  - `test-audit-ledger-durations.mjs`: 14/14 ✓
-  - `test-no-unbounded-loop.mjs`: 11/11 ✓
-  - `test-otto-facts.mjs`: 49/49 ✓
-  - `test-otto-floors.mjs`: 20/20 ✓
-  - `test-otto-goal.mjs`: 20/20 ✓
-  - `test-otto-payroll.mjs`: 16/16 ✓
-  - `test-otto-state.mjs`: 52/52 ✓
-  - `test-otto-trace.mjs`: 50/50 ✓
-  - `test-spend-report.mjs`: 42/42 ✓
-  - **Total: 274/274 passed** ✓
-  - Status: done
-
----
-
-## Known outstanding items (do not drop)
+## Carried from 22.15.0 (still open)
 
 ### Floor 1a live red-proof (in flight with Glitchtrap)
 
