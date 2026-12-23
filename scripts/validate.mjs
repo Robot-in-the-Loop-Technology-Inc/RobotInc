@@ -108,6 +108,9 @@ for (const f of agentFiles) {
     'the completion contract': ['Foreground by default', 'Nothing goes quiet', 'Relay each result the moment it lands'],
     'the off switch': ['otto_mode=off', '/otto status', '/otto unplug'],
     'tiers, not model names': ['model_tiers=', 'one tier up'],
+    // v24.0.0: pace is the second dial. Without the floor sentence, "quick"
+    // reads as licence to skip the ask at a one-way door.
+    'the pace dial': ['| **Quick** | **Normal** | **Thorough** |', 'Pace never moves a floor', '`defaultPace`'],
     'on-demand protocol skills': ['`session-open`', '`goal-anchor`', '`spend-footer`', '`huddle`', '`shop-notes`', '`stuck-loop`'],
     'ascii description rule': ['ASCII only'],
     'handoff notation': ['Glitchtrap > Bitforge'],
@@ -667,6 +670,25 @@ for (const d of skillDirs) {
   }
 }
 
+// ------------------------------------------- memory limits: the skill and the hook must agree (v24.0.0)
+// hooks/otto-notes.mjs enforces the limits; skills/shop-notes states them to
+// the model. If they drift, Otto is told one number and refused at another.
+{
+  const hookSrc = read('hooks/otto-notes.mjs');
+  const num = (name) => Number((hookSrc.match(new RegExp(`export const ${name} = (\\d+)`)) || [])[1]);
+  const noteCap = num('NOTE_CAP');
+  const noteChars = num('NOTE_CHARS');
+  const decisionCap = num('DECISION_CAP');
+  const skill = read('skills/shop-notes/SKILL.md');
+  if (!noteCap || !noteChars || !decisionCap) {
+    fail('hooks/otto-notes.mjs: NOTE_CAP / NOTE_CHARS / DECISION_CAP not found as exported numeric constants');
+  } else {
+    const noteCell = `${noteCap} lines, ${noteChars.toLocaleString('en-US')} characters`;
+    if (!skill.includes(noteCell)) fail(`skills/shop-notes: its limits table must say "${noteCell}" to match hooks/otto-notes.mjs`);
+    if (!skill.includes(`${decisionCap} lines, one line each`)) fail(`skills/shop-notes: its limits table must say "${decisionCap} lines, one line each" to match hooks/otto-notes.mjs`);
+  }
+}
+
 // ------------------------------------------- G4: no unbounded loop language in any prompt
 // v22.15.0 Stage 3 (docs/spec-dials-contract-22.15.0.md §8). The rigor tiers
 // (WORKSHOP/T1/T2/T3) exist so a robot always has an answer to "how much is
@@ -760,6 +782,9 @@ if (commands.includes('otto-publish.md')) fail('commands/otto-publish.md is main
     // v24.0.0: the shift board — Stop notice (who is still out), dead-marker
     // close-out, the dormant-Otto reminder, the skill usage log.
     'otto-shift.mjs',
+    // v24.0.0: the notes cap — a PreToolUse gate on Write|Edit that keeps the
+    // crew's memory files (shop notes, minuted decisions) inside their limits.
+    'otto-notes.mjs',
   ];
   const extra = hookFiles.filter((f) => !EXPECTED_HOOK_FILES.includes(f));
   if (extra.length) fail(`unexpected files in hooks/: ${extra.join(', ')} — a new hook is a new runtime dependency; see README`);
@@ -941,10 +966,12 @@ if (commands.includes('otto-publish.md')) fail('commands/otto-publish.md is main
   // never runs.
   const payrollHook = existsSync(join(REPO, 'hooks/otto-payroll.mjs'));
   const floorsHook = existsSync(join(REPO, 'hooks/otto-floors.mjs'));
-  const PRETOOLUSE_MATCHERS = new Set(['Task', 'Bash']);
+  const notesHook = existsSync(join(REPO, 'hooks/otto-notes.mjs'));
+  const PRETOOLUSE_MATCHERS = new Set(['Task', 'Bash', 'Write|Edit']);
   if (events.includes('PreToolUse')) {
     let sawPayroll = false;
     let sawFloors = false;
+    let sawNotes = false;
     for (const entry of hooks.hooks.PreToolUse || []) {
       if (!PRETOOLUSE_MATCHERS.has(entry.matcher)) {
         fail(`hooks.json: PreToolUse matcher is "${entry.matcher}", must be one of ${[...PRETOOLUSE_MATCHERS].join('/')} `
@@ -968,12 +995,26 @@ if (commands.includes('otto-publish.md')) fail('commands/otto-publish.md is main
           if (entry.matcher !== 'Bash') fail('hooks.json: otto-floors.mjs is registered on a matcher other than "Bash"');
           sawFloors = true;
         }
+        const isNotes = h.command === 'node' && (h.args || []).some((a) => /otto-notes\.mjs$/.test(a));
+        if (isNotes) {
+          if (entry.matcher !== 'Write|Edit') fail('hooks.json: otto-notes.mjs is registered on a matcher other than "Write|Edit"');
+          sawNotes = true;
+        } else if (entry.matcher === 'Write|Edit') {
+          // Write and Edit fire on every file the human's session touches. The
+          // only thing allowed to sit on that path is the notes cap, which
+          // exits at once for any file that is not a crew memory file.
+          fail('hooks.json: the PreToolUse "Write|Edit" matcher may only run node on hooks/otto-notes.mjs');
+        }
       }
     }
     if (payrollHook && !sawPayroll) {
       fail('hooks.json: PreToolUse is wired but does not invoke node on hooks/otto-payroll.mjs — the payroll '
          + 'gate ships as a file but is never registered, so it silently never runs. See '
          + 'docs/spec-payroll-rule-22.14.0.md §4.');
+    }
+    if (notesHook && !sawNotes) {
+      fail('hooks.json: hooks/otto-notes.mjs ships but is not wired on PreToolUse "Write|Edit" — the memory '
+         + 'limits in skills/shop-notes would be a habit again, not a rule.');
     }
     if (floorsHook && !sawFloors) {
       fail('hooks.json: PreToolUse is wired but does not invoke node on hooks/otto-floors.mjs on matcher "Bash" '

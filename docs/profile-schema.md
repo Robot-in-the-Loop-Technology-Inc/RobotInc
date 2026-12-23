@@ -27,6 +27,7 @@ a given question is the drift this table exists to prevent.
 | `./.claude/otto-trace.log` (or `<config>/otto-trace.log` if there is no project) | What did the crew do, historically? | Not gated | `hooks/otto-trace.mjs`, best-effort |
 | `<config>/otto-lessons/<robot>.md`, `./.claude/otto-lessons.md` | What has the crew learned about how this human wants the work done? | **Gated — every note needs a yes** | `skills/shop-notes` (Otto, inline) |
 | `./.claude/otto-decisions.md` | What has been decided here, by whom, and what would reopen it? One line each, cap 8, per project only | **Gated — a yes per decision** | `skills/shop-notes` (Otto, inline); read by `skills/huddle` |
+| *(limits on the three memory files above)* | 10 notes (about 1.5 KB) per file; 8 decisions | Enforced | `hooks/otto-notes.mjs` refuses a Write or Edit that would leave a file over its limit without shrinking it |
 | `<config>/otto-skill-usage.log` | Which skills are actually used? Names and times only | Not gated | `hooks/otto-shift.mjs`; read by `skills/skill-stocktake` |
 | `<config>/otto-mode`, `./.claude/otto-mode`, `<config>/otto-projects.json` | Is the crew on here? Which projects were switched on? | The `/otto` command is the consent | `hooks/otto-mode.mjs` only |
 | `./.claude/otto-ledger.log` (same directory as the trace log) | What did each robot's work cost — tokens, duration? | Not gated — same footing as the trace log; a finance feature, not a safety one | `hooks/otto-trace.mjs`, best-effort; read by 💰 Baudrate on request |
@@ -76,6 +77,7 @@ checks it against the figure stated in this section so the two can never quietly
 
   // ── How much company to bring by default (they can override per request in plain words) ──
   "defaultLane": "auto",          // auto (default: Otto sizes each request) | desk | one-robot | team | company
+  "defaultPace": "normal",        // quick | normal (default) | thorough: how much process goes around the work
 
   // ── Model tier overrides (optional; omit to use the plugin's config/model-tiers.json) ──
   "modelTiers": { "deep": "opus" },  // tier -> model alias. The way to adopt a new top model without a plugin update.
@@ -237,6 +239,15 @@ lets Otto size each request into a lane. `desk` keeps him out of the way: he han
 dispatches when asked or when a floor requires it (security on dependencies, auth and payments; a one-way door).
 `one-robot`, `team` and `company` raise the floor instead. Whatever is saved here, a plain-words override in the
 conversation ("just do it", "get the team on it", "full company") wins for that request.
+
+## `defaultPace`
+
+How much process goes around the work when the request does not say: meetings, review, and what is offered for
+saving. `quick` strips it (no meeting, no review below a one-way door, nothing saved). `normal` is the default.
+`thorough` adds a meeting before the plan, review on everything, and a short look back at the end. It is
+separate from `defaultLane`, which decides who works on it. Plain words in the conversation ("quick", "take
+your time") override it for that piece of work. Pace never lowers a safety floor: a one-way door is always
+ask-first.
 
 ## `modelTiers`
 

@@ -542,6 +542,26 @@ Nothing learns silently, and nothing edits a shipped file.
 
 ---
 
+### Pace — the second dial (24.0.0)
+
+Lanes answered "how many robots". They did not answer "how much process", and the two are not the same
+question: a founder iterating on a landing page wants three robots and no ceremony, and a one-robot contract
+review can deserve a second pair of eyes. So pace is its own dial, and everything that costs time without
+producing the work hangs off it:
+
+| | Quick | Normal | Thorough |
+|---|---|---|---|
+| Goal | one line, or none | confirmed and pinned on a feature or build | the same |
+| Meeting | none | one, where it earns its time | one before the plan, plus a pre-mortem |
+| Review | none below a one-way door | anything that ships | everything; two reviewers at the door |
+| Saved afterwards | nothing | a decision that will come back; a lesson if a mind changed | the same, plus four lines of look-back |
+
+Two rules keep it honest. **Pace never moves a floor:** quick does not make a deploy less of a deploy. And
+**memory is the first thing quick drops and the last thing thorough adds,** because a saved line is the one
+cost here that is paid again in every later session. That is also why the limits on saved notes and decisions
+are enforced by a hook rather than asked for: a small tax that compounds is exactly the kind nobody notices
+until the session is slow.
+
 ### How the crew decides, and what it is borrowed from (24.0.0)
 
 The meeting format is not decoration. Each part is there because of a known way groups go wrong. The findings

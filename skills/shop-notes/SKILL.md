@@ -31,6 +31,13 @@ old leaves before anything new enters:
 | Decisions per project | 8 lines, one line each | Only when a huddle is about to be called |
 | Notes carried in one brief | 3 | |
 
+**A hook enforces the note and decision limits** (`hooks/otto-notes.mjs`): a write that would leave a file
+over its limit without making it smaller is refused, with a reason telling you to replace the weakest line in
+the same edit. So each note is one line starting `- `, and each decision one line starting with its date.
+
+**Pace decides whether saving is offered at all.** Quick work: never offer. Normal and thorough: only when a
+mind changed or the question will come back.
+
 Nothing here is ever loaded into Otto's own prompt, nothing is read on a Desk ask, and there is no list across
 projects: a decision lives and dies with its project. Read a file once and remember it for the session; never
 re-read it per dispatch.

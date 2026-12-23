@@ -9,13 +9,15 @@
 - [x] The switch: project-root resolver, `off --all`, status doctor, `unplug`, dormant reminder
 - [x] Model tiers: `config/model-tiers.json`, `scripts/sync-models.mjs`, `model_tiers=` fact, no model names in prose
 - [x] Otto 68K → 19.5K; robots ~16K → ~5.3K typical; `crew-handbook`, `session-open`, `goal-anchor`, `spend-footer`
-- [x] `huddle`, `shop-notes`, `skill-stocktake`
-- [x] Validator gates, tests (323 passing), docs, changelog, version
+- [x] `huddle`, `shop-notes`, `skill-stocktake`, `second-look`; pace dial (quick / normal / thorough); memory limits enforced by `hooks/otto-notes.mjs`; 38 skills strengthened
+- [x] Validator gates, tests (338 passing), docs, changelog, version
 
 ## Open — needs a real session, in this order
 
 - [ ] **Run a real build in the Company lane** and read the result: goal anchor fires, one huddle, waves relayed as they land, spend footer at the end.
 - [ ] **Measure the prompts.** After a week of normal use, `node scripts/audit-ledger.mjs`: compare median tokens and duration per dispatch against the 23.x baseline (WORKSHOP median 138K tokens, 6.3 min). If quality dropped anywhere, the fix is a shop note or a line back in that robot's file, not the whole block.
+- [ ] **Run one piece of work at the thorough pace** and check it is worth the extra time: meeting before the plan, review on everything, four-line look back.
+- [ ] **Say yes to a minuted decision and a shop note in a real session,** then confirm a later session uses them and that the ninth decision replaces rather than adds.
 - [ ] **Watch the Desk lane for over-reach.** If Otto answers something at the Desk that should have gone to an owner (money, legal, security), tighten the "It needs a robot when" list in his prompt.
 - [ ] `/otto off --all` and `/otto unplug --yes` in an interactive session on a machine with several projects.
 - [ ] A switched-off session through a real resume and a real compaction.

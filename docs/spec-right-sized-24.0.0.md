@@ -135,6 +135,23 @@ checked against what already handles them; a blocker needs proof. Its double-che
 see each other, both must pass, two fix rounds at most) is reserved for `T3` and one-way doors. The goal file
 gained `Done when` and `Must not` sections, carried in every brief and walked line by line at sign-off.
 
+## 8a. Pace, and the memory limits
+
+**Pace** is a second dial beside the lane: quick, normal, thorough. The lane decides who works; pace decides how
+much process goes around the work (goal file, huddle, `second-look`, what is offered for saving). The matrix is
+in Otto's prompt. It replaces the old "sticky iteration" rule (three rounds on the same files now simply means
+quick). Robots are not told the pace: it reaches them as the rigor tier they already understand (`WORKSHOP` at
+quick). Floors are outside it: a one-way door, security on dependencies, auth and payments, and the `T3`
+double-check apply at any pace.
+
+**Memory limits are enforced, not requested.** `hooks/otto-notes.mjs` is a PreToolUse hook on `Write|Edit`. For
+the three memory files only (`<config>/otto-lessons/*.md`, `./.claude/otto-lessons.md`,
+`./.claude/otto-decisions.md`) it computes the file as it would be after the call and denies the call if that
+is over the limit (10 notes and 1,500 characters; 8 decisions) and not smaller than before. A shrinking write
+is always allowed, so an over-limit file can be pruned a line at a time. It never edits a file itself. It does
+not see shell appends or hand edits; the next Write or Edit to that file is held to the limit. For every other
+file it exits at once.
+
 ## 9. What is verified and what is not
 
 Verified by test (`scripts/test-*.mjs`): the switch in every scope combination, subfolder, worktree, registry,

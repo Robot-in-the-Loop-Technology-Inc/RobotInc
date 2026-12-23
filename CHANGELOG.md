@@ -47,7 +47,12 @@ Full engineering record, including what was measured live: `docs/spec-right-size
   retrospective. All on a yes; none when nothing was learned. **Saving is deliberately sparse:** 10 notes per
   robot and per project, 8 decisions per project, no list across projects, each file read at most once a
   session and never loaded into Otto's own prompt; at a limit, something old leaves before anything new enters.
-  These limits are instructions in the skill, not enforced by a hook.
+  The limits are enforced: `hooks/otto-notes.mjs` refuses a Write or Edit that would leave a memory file over
+  its limit without shrinking it (it does not see shell appends or hand edits).
+- **Pace is a second dial beside the lane:** quick, normal, thorough. The lane is who works on it; pace is how
+  much process goes around it (goal file, meeting, review, what is offered for saving). "Fast" or "rough"
+  strips it; "take your time" adds a meeting before the plan, review on everything, a pre-mortem and a
+  four-line look back. `defaultPace` in the profile saves a preference. Pace never lowers a safety floor.
 - **How the crew decides follows what is known about group decisions.** Positions are given blind; each robot
   brings the fact only its craft would know; one named decider, the room advises; and when everyone agrees
   blind, a pre-mortem replaces a staged debate. `docs/doctrine.md` §5 maps each practice to the failure it
@@ -104,7 +109,7 @@ Full engineering record, including what was measured live: `docs/spec-right-size
 
 ### Verified, and not
 
-**By test** (`node scripts/validate.mjs` green; 323 tests across eleven suites, all passing): the switch in
+**By test** (`node scripts/validate.mjs` green; 338 tests across twelve suites, all passing): the switch in
 every scope combination, from a subfolder, in a worktree, `--all`, `status`, `unplug`; the Stop notice, marker
 close-out, dormant reminder and usage log; payroll log-only; the tier line; tier sync.
 `claude plugin validate . --strict` passes.
@@ -118,10 +123,12 @@ close-out, dormant reminder and usage log; payroll log-only; the tier line; tier
 | *"Send Sonar off in the background… meanwhile what branch am I on?"* | Background dispatch; Otto answered and named who was out; the Stop notice printed `still working in the background: 🔷 Sonar (Research)…`; Claude Code woke Otto when Sonar finished and he relayed it. |
 | A three-robot huddle (Holovox, Glitchtrap, Gantry) | Bell line, one quoted block with each robot under its own badge and audibly in its own voice, gavel close with recommendation, caveat and owners. 41 s, with and without a pause for the human. It took four revisions of the skill to get round one printed reliably when told not to pause; earlier runs showed only round two. Final format (two parts, printed whole when not pausing): a dark-mode question to Cathode, Bitforge and Dialtone produced the full meeting in order; Dialtone and Bitforge both changed position on Cathode's point and said so. 44 s plus two short wake-ups. Getting the opening block to print reliably when told not to pause took several revisions; the fix that held was printing the whole meeting once at the end. That final form has been run twice. In the second (monthly or annual pricing; Patchbay, Baudrate, Dialtone) all three agreed blind, so Otto ran the pre-mortem: it surfaced three risks nobody had raised, and he closed by offering to minute the decision. |
 | *"Have this reviewed before I ship it"* on a refund function with a planted bug, `T2` | Otto loaded `second-look`, dispatched Glitchtrap once. Verdict "Not ready": found the planted over-refund with file, line and the failing input, and that the test still passes with the guard deleted. 37 s. |
+| A ninth decision into a full decisions file | The hook refused the edit with its reason; Otto then proposed dropping the oldest line and showed old and new side by side. His replacing edit was stopped by Claude Code's own permission prompt for files under `.claude/` in headless mode, so the replacement landing was not seen live (it is covered by test). |
+| *"Quick and rough… get Holovox and Cathode to each give me a first stab"* | Otto said "Team job, quick, no meeting", sent both in one wave, relayed both. No goal file, no review, nothing offered for saving. 25 s. |
 | Crew off (`ROBOTINC_MODE=off`) with Otto still the main agent, asked to dispatch Bitforge | Declined to dispatch, said the crew is off and how to turn it on, offered to do it as plain Claude Code. |
 | Continuing a robot with SendMessage | Worked in the first huddle run: both robots were continued, not re-dispatched. |
 
-**Not verified:** writing the decisions file after a yes (the offer was seen live, and a later session skipping a meeting on a hand-written decision was seen live in 13 s; the write in between was not run); a shop note created from a changed mind; the 38 strengthened skills were not each exercised live (they validate and stay within their size limits; the additions are short rules, not new procedures); the reviewer-to-maker exchange in `second-look`; the Team and Company lanes end to end (a full build was not run), which includes the new `Done when` sign-off walk and the two-reviewer double-check; `/otto off --all` and
+**Not verified:** the thorough pace end to end (a meeting before the plan, review on everything, the four-line look back); writing the decisions file after a yes (the offer was seen live, and a later session skipping a meeting on a hand-written decision was seen live in 13 s; the write in between was not run); a shop note created from a changed mind; the 38 strengthened skills were not each exercised live (they validate and stay within their size limits; the additions are short rules, not new procedures); the reviewer-to-maker exchange in `second-look`; the Team and Company lanes end to end (a full build was not run), which includes the new `Done when` sign-off walk and the two-reviewer double-check; `/otto off --all` and
 `/otto unplug` inside an interactive session (covered by tests only); a resume or compaction of a real
 switched-off session (the hook's output is tested, the model's obedience after a real compaction is not);
 Windows and macOS; and whether the much smaller prompts change the quality of real work, which needs real

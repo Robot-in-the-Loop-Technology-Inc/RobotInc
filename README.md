@@ -154,6 +154,16 @@ you which, so you can overrule him with a word.
 | **Team** | A feature | Two to four robots, working at the same time. |
 | **Company** | *"Build me X"* | Spec, architecture, build, QA, security, sign-off. |
 
+**Pace is a second dial.** The lane is who works on it; pace is how much process goes around the work.
+
+| Pace | You say | What changes |
+|---|---|---|
+| **Quick** | "fast", "rough", "just get it working" | No meeting, no review, nothing offered for saving. Robots try it once and hand it back. |
+| **Normal** | nothing | A confirmed goal on a feature or build, a review of anything that ships, a meeting only where it earns its time. |
+| **Thorough** | "take your time", "do it properly" | A meeting before the plan, review on everything, a pre-mortem, and a four-line look back at the end. |
+
+Pace never lowers a safety floor: money, a deploy or a send is always ask-first, however quick.
+
 *"Just do it"*, *"get the team on it"*, *"full company"* change the lane on the spot. Anything through a one-way
 door (money, a deploy, a send) is never handled at the Desk, whatever its size.
 
@@ -167,7 +177,8 @@ and the strongest dissent. Two rounds at most. *"Quiet meetings"* turns it off.
 
 **It learns you.** Correct the crew twice on the same thing and Otto offers to keep it as a shop note: a plain
 line in a file of yours that rides along in future work. Nothing is learned silently, and a plugin update never
-erases it.
+erases it. It stays small on purpose: ten notes per robot and per project, eight decisions per project, no list
+across projects, and a hook refuses a write that would grow a file past its limit.
 
 ## One seat. A whole company fills the rest.
 
@@ -259,6 +270,7 @@ RobotInc's hooks are small Node scripts in `hooks/`, and none of them sends anyt
 | `otto-trace.mjs`, `otto-state.mjs` | a robot finishes | One line to the trace log, the token ledger, and the recent-work file. |
 | `otto-shift.mjs` | Otto's turn ends · a skill runs | The "who is still working" notice; logs the skill's name. When the crew is off but Otto is still loaded, it reminds him he is off. |
 | `otto-payroll.mjs`, `otto-goal-*.mjs` | a robot is dispatched | Bookkeeping: an unowned tool is logged, a build dispatch missing its brief is counted. Neither blocks. |
+| `otto-notes.mjs` | a file is written or edited | Refuses a write that would grow the crew's notes or decisions files past their limits. Ignores every other file. |
 | `otto-floors.mjs` | a robot runs a shell command | Stops a robot (never you) committing to `main`, once, with the reason. |
 
 They are best-effort: without Node on your PATH the logs are not written and the notices do not appear, and
