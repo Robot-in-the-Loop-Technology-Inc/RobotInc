@@ -141,32 +141,29 @@ record('N3: user shadows a built-in name (<config>/agents/Explore.md) -> allow, 
 
 // ---------------------------------------------------------------- N4 (THE broad-trace failure, in miniature)
 
-record('N4: unowned type dispatched twice in one session -> 1st deny + sighting, 2nd allow (escape hatch), no new sighting', () => {
+// v24.0.0: an unowned dispatch is LOGGED, never denied (the deny cost a wasted
+// round trip on small asks and its own escape hatch meant it stopped nothing).
+record('N4: unowned type dispatched twice in one session -> both allowed, exactly one sighting logged', () => {
   const { configDir, cwd } = freshConfig();
   const first = evaluate(payrollPayload({ subagentType: 'Explore', cwd, sessionId: 'n4' }), { configDir, cwd });
-  assert(first.decision === 'deny' && first.branch === 'unowned-first', `1st should deny, got ${JSON.stringify(first)}`);
-  assert(first.reason === denyReason('Explore'), 'N4: deny reason must be the verbatim spec §4.1 string with the raw type');
-  assert(first.reason.includes("is not on RobotInc's payroll"), 'N4: deny reason wording drifted');
+  assert(first.decision === 'allow' && first.branch === 'unowned-logged', `1st should allow + log, got ${JSON.stringify(first)}`);
   assert(existsSync(seenPath(configDir)), 'N4: first sighting must persist the session tracker');
   let log = readUnowned(configDir);
-  assert(log.length === 1 && log[0].type === 'Explore' && log[0].sightings === 1, `N4: sighting log wrong after 1st deny: ${JSON.stringify(log)}`);
+  assert(log.length === 1 && log[0].type === 'Explore' && log[0].sightings === 1, `N4: sighting log wrong after 1st: ${JSON.stringify(log)}`);
 
   const second = evaluate(payrollPayload({ subagentType: 'Explore', cwd, sessionId: 'n4' }), { configDir, cwd });
-  assert(second.decision === 'allow' && second.branch === 'unowned-repeat', `2nd should allow (escape hatch), got ${JSON.stringify(second)}`);
+  assert(second.decision === 'allow' && second.branch === 'unowned-repeat', `2nd should allow, got ${JSON.stringify(second)}`);
   log = readUnowned(configDir);
-  assert(log.length === 1 && log[0].sightings === 1, `N4: branch 4 must not log a second sighting: ${JSON.stringify(log)}`);
+  assert(log.length === 1 && log[0].sightings === 1, `N4: a repeat must not log a second sighting: ${JSON.stringify(log)}`);
 });
 
-record('N4b: broad-codebase-trace scenario — Otto dispatches general-purpose, denied then routed on the second call', () => {
-  // The exact real failure the feature exists to close (spec §1 / N11), at the
-  // unit level: a broad exploratory dispatch of an unowned harness type is
-  // denied with the routing reason, then goes through on the retry.
+record('N4b: no branch of the gate ever denies (a read-only search from the desk costs one call, not two)', () => {
   const { configDir, cwd } = freshConfig();
-  const p = () => payrollPayload({ subagentType: 'general-purpose', cwd, sessionId: 'trace' });
-  const denyR = evaluate(p(), { configDir, cwd });
-  assert(denyR.decision === 'deny' && denyR.reason.includes('Route this to the department that owns it'), `broad-trace should deny with routing guidance, got ${JSON.stringify(denyR)}`);
-  const allowR = evaluate(p(), { configDir, cwd });
-  assert(allowR.decision === 'allow', 'broad-trace second attempt must go through');
+  for (const type of ['general-purpose', 'Explore', 'some-future-builtin']) {
+    const r = evaluate(payrollPayload({ subagentType: type, cwd, sessionId: 'trace' }), { configDir, cwd });
+    assert(r.decision === 'allow', `${type} must be allowed, got ${JSON.stringify(r)}`);
+  }
+  assert(denyReason('Explore').includes("is not on RobotInc's payroll"), 'denyReason() stays exported for the hiring round copy');
 });
 
 // ---------------------------------------------------------------- N5
@@ -210,10 +207,10 @@ record('N8: plan mode on -> unaffected (the gate ignores permission_mode entirel
   // On-payroll dispatch under plan mode still allows...
   const onPay = evaluate(payrollPayload({ subagentType: 'robotinc:vector-architect', cwd, sessionId: 'n8a', permissionMode: 'plan' }), { configDir, cwd });
   assert(onPay.decision === 'allow' && onPay.branch === 'on-payroll', `N8: plan mode must not change an on-payroll allow, got ${JSON.stringify(onPay)}`);
-  // ...and an unowned dispatch under plan mode still denies-first, exactly as
+  // ...and an unowned dispatch under plan mode is logged-and-allowed, exactly as
   // without plan mode — the gate never reads permission_mode.
   const unowned = evaluate(payrollPayload({ subagentType: 'Explore', cwd, sessionId: 'n8b', permissionMode: 'plan' }), { configDir, cwd });
-  assert(unowned.decision === 'deny' && unowned.branch === 'unowned-first', `N8: plan mode must not change the unowned deny, got ${JSON.stringify(unowned)}`);
+  assert(unowned.decision === 'allow' && unowned.branch === 'unowned-logged', `N8: plan mode must not change the unowned outcome, got ${JSON.stringify(unowned)}`);
 });
 
 // ---------------------------------------------------------------- filed-in-otto-org.json (branch 4) — resolution #1

@@ -19,6 +19,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { detectBuiltinNameList } from './no-builtin-list.mjs';
 import { findUnboundedLoops } from './no-unbounded-loop.mjs';
+import { loadTiers, drift as modelDrift } from './sync-models.mjs';
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '..');
 const errors = [];
@@ -26,7 +27,15 @@ const fail = (msg) => errors.push(msg);
 const read = (p) => readFileSync(join(REPO, p), 'utf8');
 
 const COLORS = new Set(['red', 'blue', 'green', 'yellow', 'purple', 'orange', 'pink', 'cyan']);
-const MODELS = new Set(['haiku', 'sonnet', 'opus', 'inherit']);
+// v24.0.0 — the model set is no longer enumerated here. config/model-tiers.json
+// maps capability tiers (deep / standard / fast) to model ALIASES, and it is the
+// only place a model is named; a new Anthropic model behind an alias needs no
+// edit anywhere, and a new tier is one line in that file plus
+// `node scripts/sync-models.mjs`. This gate just follows the file.
+const TIERS = loadTiers(REPO);
+for (const p of TIERS.problems) fail(p);
+const MODELS = new Set([...Object.values(TIERS.tiers), 'inherit']);
+for (const d of modelDrift(REPO)) fail(d);
 // U+FE0F promotes a narrow glyph to a wide emoji; terminals miscount the width
 // and the cursor desyncs, corrupting every line drawn after it.
 const VS16 = /️/;
@@ -678,6 +687,9 @@ if (commands.includes('otto-publish.md')) fail('commands/otto-publish.md is main
     // v23.0.0: the on/off switch — a library every hook imports plus the CLI
     // the /otto command and the clock skill call. Not wired in hooks.json.
     'otto-mode.mjs',
+    // v24.0.0: the shift board — Stop notice (who is still out), dead-marker
+    // close-out, the dormant-Otto reminder, the skill usage log.
+    'otto-shift.mjs',
   ];
   const extra = hookFiles.filter((f) => !EXPECTED_HOOK_FILES.includes(f));
   if (extra.length) fail(`unexpected files in hooks/: ${extra.join(', ')} — a new hook is a new runtime dependency; see README`);
@@ -733,7 +745,21 @@ if (commands.includes('otto-publish.md')) fail('commands/otto-publish.md is main
   const hooks = JSON.parse(read('hooks/hooks.json'));
   const events = Object.keys(hooks.hooks || {});
   // v22.14.0 adds PreToolUse (the payroll gate, otto-payroll.mjs).
-  const ALLOWED_EVENTS = new Set(['SessionStart', 'SubagentStop', 'PostToolUse', 'PreToolUse']);
+  // v24.0.0 adds Stop and UserPromptSubmit, both wired ONLY to otto-shift.mjs
+  // (checked below). Verified live on Claude Code 2.1.357: a Stop hook's
+  // systemMessage is the one hook output the human actually sees.
+  const ALLOWED_EVENTS = new Set(['SessionStart', 'SubagentStop', 'PostToolUse', 'PreToolUse', 'Stop', 'UserPromptSubmit']);
+  for (const ev of ['Stop', 'UserPromptSubmit']) {
+    const entries = hooks.hooks[ev] || [];
+    if (!entries.length) fail(`hooks.json: no ${ev} entry — otto-shift.mjs must be wired there (docs/spec-right-sized-24.0.0.md)`);
+    for (const entry of entries) {
+      for (const h of entry.hooks || []) {
+        const ok = h.type === 'command' && h.command === 'node' && (h.args || []).some((a) => /otto-shift\.mjs$/.test(a));
+        if (!ok) fail(`hooks.json: ${ev} may only run node on hooks/otto-shift.mjs`);
+        if (!(h.timeout > 0 && h.timeout <= 10)) fail(`hooks.json: ${ev} timeout is ${h.timeout}, expected <=10s — it runs at every turn boundary`);
+      }
+    }
+  }
   const badEvents = events.filter((e) => !ALLOWED_EVENTS.has(e));
   if (badEvents.length) fail(`hooks.json wires an unreviewed event: ${badEvents.join(', ')} (allowed: ${[...ALLOWED_EVENTS].join(', ')})`);
   if (!events.includes('SubagentStop')) fail('hooks.json is missing the SubagentStop trace hook');
@@ -797,6 +823,16 @@ if (commands.includes('otto-publish.md')) fail('commands/otto-publish.md is main
   // false-fail the moment a second, differently-named script joined the array.
   if (events.includes('PostToolUse')) {
     for (const entry of hooks.hooks.PostToolUse || []) {
+      // v24.0.0: one more matcher, "Skill", wired only to otto-shift.mjs (the
+      // skill usage log). Everything below this block is the "Task" entry's.
+      if (entry.matcher === 'Skill') {
+        for (const h of entry.hooks || []) {
+          const ok = h.type === 'command' && h.command === 'node' && (h.args || []).some((a) => /otto-shift\.mjs$/.test(a));
+          if (!ok) fail('hooks.json: PostToolUse "Skill" may only run node on hooks/otto-shift.mjs');
+          if (!(h.timeout > 0 && h.timeout <= 10)) fail(`hooks.json: PostToolUse "Skill" timeout is ${h.timeout}, expected <=10s`);
+        }
+        continue;
+      }
       if (entry.matcher !== 'Task') {
         fail(`hooks.json: PostToolUse matcher is "${entry.matcher}", must be "Task" — this is the ONLY matcher `
            + `string for the Task tool; the delivered event's own tool_name field is "Agent", a separate fact `
@@ -904,11 +940,11 @@ if (commands.includes('otto-publish.md')) fail('commands/otto-publish.md is main
   // §4.C). This is the same "two separate SessionStart hooks, deliberately"
   // precedent otto-facts.mjs's own header already established for the
   // "startup" matcher, extended to a second matcher rather than reopened.
-  const EXPECTED_SESSION_START_ENTRIES = goalCompact ? 3 : 2;
+  const EXPECTED_SESSION_START_ENTRIES = (goalCompact ? 3 : 2) + 1; // +1: v24.0.0 dormant reminder (otto-shift.mjs)
   const sessionStartEntries = hooks.hooks?.SessionStart || [];
   if (sessionStartEntries.length !== EXPECTED_SESSION_START_ENTRIES) {
     fail(`hooks.json: expected exactly ${EXPECTED_SESSION_START_ENTRIES} SessionStart entries (the `
-       + `zero-dependency trigger + the Node facts injector${goalCompact ? ' + the goal-anchor compact reader' : ''}), `
+       + `zero-dependency trigger + the Node facts injector${goalCompact ? ' + the goal-anchor compact reader' : ''} + the dormant reminder), `
        + `found ${sessionStartEntries.length}`);
   }
   let sawTrigger = false;
@@ -918,6 +954,23 @@ if (commands.includes('otto-publish.md')) fail('commands/otto-publish.md is main
     const isCompactEntry = (entry.hooks || []).some(
       (h) => h.command === 'node' && (h.args || []).some((a) => /otto-goal-compact\.mjs$/.test(a))
     );
+    const isShiftEntry = (entry.hooks || []).some(
+      (h) => h.command === 'node' && (h.args || []).some((a) => /otto-shift\.mjs$/.test(a))
+    );
+    if (isShiftEntry) {
+      // Deliberately NOT "startup": startup is covered by the facts block's own
+      // otto_mode line. This entry exists for the sessions that never get a
+      // facts block — a resume, a /clear, a compaction — where a switched-off
+      // Otto used to wake up routing again.
+      if (entry.matcher !== 'resume|clear|compact') {
+        fail(`hooks.json: the otto-shift.mjs SessionStart entry's matcher is "${entry.matcher}", must be "resume|clear|compact"`);
+      }
+      for (const h of entry.hooks || []) {
+        if (h.type !== 'command') fail('hooks.json: SessionStart otto-shift hook must be "type": "command"');
+        if (!(h.timeout > 0 && h.timeout <= 10)) fail(`hooks.json: SessionStart otto-shift timeout is ${h.timeout}, expected <=10s`);
+      }
+      continue;
+    }
     if (isCompactEntry) {
       if (entry.matcher !== 'compact') {
         fail(`hooks.json: the otto-goal-compact.mjs entry's matcher is "${entry.matcher}", must be "compact" — `

@@ -144,8 +144,10 @@ for (const f of ['otto-payroll.mjs', 'otto-facts.mjs']) {
     const { cwd, configDir } = dirs();
     const env = { ...process.env, CLAUDE_CONFIG_DIR: configDir, ROBOTINC_MODE: 'on' };
     const r = spawnSync(process.execPath, [join(HOOKS, f)], { input: payloadFor(cwd), cwd, env, encoding: 'utf8' });
-    assert(r.status === 0 && r.stdout.trim().length > 0, `expected output with crew on, got: ${r.stdout}`);
-    if (f === 'otto-payroll.mjs') assert(/"deny"/.test(r.stdout), r.stdout);
+    assert(r.status === 0, `exit ${r.status}: ${r.stderr}`);
+    // otto-payroll has been log-only since v24.0.0: its "on" evidence is the sighting it records.
+    if (f === 'otto-payroll.mjs') assert(existsSync(join(configDir, '.otto-payroll-seen.json')), 'expected a recorded sighting with crew on');
+    else assert(r.stdout.trim().length > 0, `expected output with crew on, got: ${r.stdout}`);
   });
 }
 

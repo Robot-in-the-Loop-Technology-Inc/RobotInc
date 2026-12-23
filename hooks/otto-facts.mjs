@@ -67,9 +67,9 @@
 // Config-dir resolution pattern reused verbatim from hooks/otto-trace.mjs.
 
 import { existsSync, readFileSync, readdirSync, realpathSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { homedir, platform } from 'node:os';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 // v22.11.0 ADDS goal_flags=N (docs/spec-goal-contract.md §6.1) — the FIRST
 // cross-hook-file import in this plugin (Cohesion note item 6), and part of a
 // genuine circular reference: hooks/otto-goal-lib.mjs imports cwdPersonaRoot
@@ -603,6 +603,35 @@ export function formatFacts(facts) {
   return lines.join('\n');
 }
 
+// v24.0.0 — model tiers. The crew speaks in capability tiers (deep / standard
+// / fast); config/model-tiers.json is the one place a tier is mapped to a
+// model alias, and the human may override any tier with "modelTiers" in
+// otto-profile.json (a new top tier, the day it ships, with no release from
+// us). This line hands Otto the resolved map so "re-dispatch one tier up"
+// never requires him to know a model's name. Any failure -> no line; Otto then
+// simply omits the model override and each robot runs on its own pin.
+export function modelTiersLine(opts = {}) {
+  try {
+    const here = dirname(fileURLToPath(import.meta.url));
+    const cfg = JSON.parse(readFileSync(opts.tiersPath || join(here, '..', 'config', 'model-tiers.json'), 'utf8'));
+    const tiers = { ...(cfg.tiers || {}) };
+    try {
+      const env = opts.env || process.env;
+      const configDir = opts.configDir || env.CLAUDE_CONFIG_DIR || join(opts.home || homedir(), '.claude');
+      const prof = JSON.parse(readFileSync(join(configDir, 'otto-profile.json'), 'utf8'));
+      for (const [tier, alias] of Object.entries(prof.modelTiers || {})) {
+        if (/^[a-z][a-z-]{1,23}$/.test(tier) && /^[a-z][a-z0-9.-]{1,47}$/.test(String(alias))) tiers[tier] = String(alias);
+      }
+    } catch {
+      // no profile, or no override: the shipped map stands
+    }
+    const parts = Object.entries(tiers).map(([t, a]) => `${t}:${a}`);
+    return parts.length ? `model_tiers=${parts.join(',')}` : '';
+  } catch {
+    return '';
+  }
+}
+
 function isMainModule() {
   return process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href;
 }
@@ -622,7 +651,8 @@ if (isMainModule()) {
     if (!isOn(payload.cwd || process.cwd())) {
       console.log(`${FACTS_HEADER}\notto_mode=off`);
     } else {
-      console.log(`${formatFacts(computeFacts(payload))}\notto_mode=on`);
+      const tiersLine = modelTiersLine();
+      console.log(`${formatFacts(computeFacts(payload))}\notto_mode=on${tiersLine ? '\n' + tiersLine : ''}`);
     }
   } catch {
     // Fail hard-silent: print NOTHING. A partially-printed or malformed facts
