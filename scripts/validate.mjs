@@ -19,6 +19,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { detectBuiltinNameList } from './no-builtin-list.mjs';
 import { findUnboundedLoops } from './no-unbounded-loop.mjs';
+import { loadTiers, drift as modelDrift } from './sync-models.mjs';
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '..');
 const errors = [];
@@ -26,7 +27,15 @@ const fail = (msg) => errors.push(msg);
 const read = (p) => readFileSync(join(REPO, p), 'utf8');
 
 const COLORS = new Set(['red', 'blue', 'green', 'yellow', 'purple', 'orange', 'pink', 'cyan']);
-const MODELS = new Set(['haiku', 'sonnet', 'opus', 'inherit']);
+// v24.0.0 — the model set is no longer enumerated here. config/model-tiers.json
+// maps capability tiers (deep / standard / fast) to model ALIASES, and it is the
+// only place a model is named; a new Anthropic model behind an alias needs no
+// edit anywhere, and a new tier is one line in that file plus
+// `node scripts/sync-models.mjs`. This gate just follows the file.
+const TIERS = loadTiers(REPO);
+for (const p of TIERS.problems) fail(p);
+const MODELS = new Set([...Object.values(TIERS.tiers), 'inherit']);
+for (const d of modelDrift(REPO)) fail(d);
 // U+FE0F promotes a narrow glyph to a wide emoji; terminals miscount the width
 // and the cursor desyncs, corrupting every line drawn after it.
 const VS16 = /️/;
@@ -92,8 +101,17 @@ for (const f of agentFiles) {
   }
   const must = {
     "Otto's own badge": ['🧰'],
-    'delegate-by-default': ['Delegate by default'],
-    'otto builds nothing': ['no production code, no tests, no copy'],
+    // v24.0.0 replaced "Delegate by default" (every ask, however small, paid for
+    // a cold subagent) with four lanes. Losing a lane silently collapses the
+    // triage back to one extreme: everything dispatched, or nothing.
+    'the four lanes': ['| **Desk** |', '| **One robot** |', '| **Team** |', '| **Company** |'],
+    'the completion contract': ['Foreground by default', 'Nothing goes quiet', 'Relay each result the moment it lands'],
+    'the off switch': ['otto_mode=off', '/otto status', '/otto unplug'],
+    'tiers, not model names': ['model_tiers=', 'one tier up'],
+    // v24.0.0: pace is the second dial. Without the floor sentence, "quick"
+    // reads as licence to skip the ask at a one-way door.
+    'the pace dial': ['| **Quick** | **Normal** | **Thorough** |', 'Pace never moves a floor', '`defaultPace`', 'never from your guess', 'Never ask on a Desk or One-robot ask'],
+    'on-demand protocol skills': ['`session-open`', '`goal-anchor`', '`spend-footer`', '`huddle`', '`shop-notes`', '`stuck-loop`'],
     'ascii description rule': ['ASCII only'],
     'handoff notation': ['Glitchtrap > Bitforge'],
     'verbosity levels': ['brief', 'balanced', 'thorough'],
@@ -298,11 +316,21 @@ if (naked.length) fail(`robots with no skills (a department without tools is a c
     }
   }
   // Also refuse the same leak from a skill or a command — the write path is a robot's job, not theirs.
+  // v24.0.0: hooks/otto-state.mjs is now the ONLY writer (Otto's hand-written
+  // copy measured 0/15 and was removed from his prompt), and the session-open
+  // protocol that READS these files moved out of agents/otto-foreman.md into
+  // skills/session-open. That one skill is the named reader; any other skill
+  // mentioning them is still the drift this gate exists to catch.
+  const STATE_FILE_READER_SKILLS = new Set(['session-open']);
   for (const d of skillDirs) {
+    if (STATE_FILE_READER_SKILLS.has(d)) continue;
     const s = read(`skills/${d}/SKILL.md`);
     for (const sf of STATE_FILES) {
-      if (s.includes(sf)) fail(`skills/${d}: mentions ${sf} — the write path belongs to agents/${MAIN_THREAD} and hooks/${STATE_WRITER_HOOK} only.`);
+      if (s.includes(sf)) fail(`skills/${d}: mentions ${sf} — only hooks/${STATE_WRITER_HOOK} writes it and only skills/session-open reads it.`);
     }
+  }
+  if (/otto-state(-global)?\.md/.test(read(MAIN_THREAD_FILE))) {
+    fail(`${MAIN_THREAD_FILE}: names an otto-state file — since v24.0.0 the hook is the sole writer and skills/session-open the sole reader; a mention here re-adds the hand-written copy that measured 0/15`);
   }
   // `commands` isn't declared until the ---- commands section further down;
   // read the directory locally rather than depend on load order.
@@ -358,13 +386,13 @@ if (naked.length) fail(`robots with no skills (a department without tools is a c
 // WORKED EXAMPLE in the spec matches the grammar it is illustrating. An example that drifts
 // from its own rule is worse than no example: it is the thing a future edit copy-pastes.
 {
-  const otto = read(`agents/${MAIN_THREAD}`);
+  const otto = read('skills/session-open/SKILL.md'); // v24.0.0: the worked example lives with the reader
   // Grammar converged with the ↳ relay line (2026-07-14, the write-path weld): badge, Name, (Role), item,
   // note, then the written copy's date suffix. Two prefixes share this same body — `↳ ` shown to the human,
   // `· ` written to otto-state.md — so the example pair below must both match.
   const GRAMMAR = /^ {4}· \S+ [A-Z][A-Za-z]+ \([A-Za-z ]+\) — .+: .+ {2}\(\d{4}-\d{2}-\d{2}\)$/m;
   if (!GRAMMAR.test(otto)) {
-    fail(`agents/${MAIN_THREAD}: the otto-state.md worked example does not match its own stated grammar `
+    fail(`skills/session-open: the otto-state.md worked example does not match its own stated grammar `
        + `(· <badge> <Name> (<Role>) — <item>: <note>  (YYYY-MM-DD)) — fix the example or the rule, they must agree.`);
   }
 }
@@ -377,7 +405,7 @@ if (naked.length) fail(`robots with no skills (a department without tools is a c
 // THIRD file could start writing or checking it "helpfully" and nobody would notice until two
 // writers disagreed. Lock the set at exactly these two before that happens.
 {
-  const SENTINEL_WRITERS = new Set(['roll-call']);
+  const SENTINEL_WRITERS = new Set(['roll-call', 'session-open']); // session-open: the self-heal, moved from Otto's prompt in v24.0.0
   for (const d of skillDirs) {
     if (SENTINEL_WRITERS.has(d)) continue;
     if (/\.otto-met/.test(read(`skills/${d}/SKILL.md`))) {
@@ -450,7 +478,7 @@ if (naked.length) fail(`robots with no skills (a department without tools is a c
   // otto-profile tier setting) -- a whole-file scan would false-positive on
   // those. Only the SPEND-REPORT-PROSE marker block -- the actual report-
   // composing prose this feature added -- is scanned.
-  for (const path of ['agents/otto-foreman.md', 'agents/baudrate-cfo.md']) {
+  for (const path of ['skills/spend-footer/SKILL.md', 'agents/baudrate-cfo.md']) { // v24.0.0: the footer prose moved from Otto's prompt to its own skill
     if (!existsSync(join(REPO, path))) continue;
     const src = read(path);
     const m = src.match(/<!-- SPEND-REPORT-PROSE:START[\s\S]*?-->([\s\S]*?)<!-- SPEND-REPORT-PROSE:END -->/);
@@ -522,18 +550,18 @@ if (naked.length) fail(`robots with no skills (a department without tools is a c
     const schemaEnum = new Set(
       schemaEnumMatch[1].split('|').map((s) => s.replace(/\(default\)/i, '').trim()).filter(Boolean)
     );
-    const otto = read(`agents/${MAIN_THREAD}`);
+    const otto = read('skills/spend-footer/SKILL.md'); // v24.0.0: the dial table lives in the skill
     for (const val of schemaEnum) {
       const re = new RegExp('`' + val.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '`');
       if (!re.test(otto)) {
-        fail(`agents/${MAIN_THREAD}: spendReporting drift -- docs/profile-schema.md's enum includes `
+        fail(`skills/spend-footer: spendReporting drift -- docs/profile-schema.md's enum includes `
            + `"${val}", not found as a backtick-quoted value in the spend footer's dial table`);
       }
     }
     const ottoValues = new Set([...otto.matchAll(/\|\s*`(off|on-request|build-end|verbose)`/g)].map((m) => m[1]));
     for (const val of ottoValues) {
       if (!schemaEnum.has(val)) {
-        fail(`agents/${MAIN_THREAD}: spendReporting drift -- the spend footer's dial table lists "${val}", `
+        fail(`skills/spend-footer: spendReporting drift -- the spend footer's dial table lists "${val}", `
            + `which docs/profile-schema.md's enum does not have`);
       }
     }
@@ -580,11 +608,84 @@ for (const d of skillDirs) {
 // procedure fires this turn. This gate is a RATCHET, not a target: lower the
 // ceiling as later stages trim the file; never raise it to make room for growth.
 {
-  const CEILING = 67500; // current size 67256 chars, rounded up to the next 500 — LOWER only.
+  // v24.0.0 took this from 67,500 to 20,000: the session-open protocol, the goal
+  // anchor and the spend footer became skills loaded only when they fire, and
+  // the incident history moved to docs/. LOWER only, as ever.
+  const CEILING = 20000;
   const otto = read(`agents/${MAIN_THREAD}`);
   if (otto.length > CEILING) {
     fail(`agents/${MAIN_THREAD}: ${otto.length} chars exceeds the G9 size ratchet (${CEILING}) -- `
        + `this file is billed every turn; trim it instead of raising the ceiling`);
+  }
+}
+
+// ------------------------------------------- G9b/G9c: robot and skill size ratchets (v24.0.0)
+// A robot's whole file is loaded on every dispatch of that robot, and through
+// 23.x about 12.8K chars of each (60-83%) was identical boilerplate. The shared
+// rules are now a short form in each file plus the on-demand `crew-handbook`
+// skill. These are RATCHETS like G9: lower them as files shrink, never raise.
+{
+  const ROBOT_CEILING = 11000; // largest today: switchboard (its unique job description is long); most are ~5K
+  for (const f of agentFiles) {
+    if (f === MAIN_THREAD) continue;
+    const n = read(`agents/${f}`).length;
+    if (n > ROBOT_CEILING) fail(`agents/${f}: ${n} chars exceeds the robot size ratchet (${ROBOT_CEILING}) — move shared rules to skills/crew-handbook, keep only what is this robot's own`);
+    if (!/`crew-handbook`/.test(read(`agents/${f}`))) fail(`agents/${f}: does not point at the \`crew-handbook\` skill — the short form in a robot file is only safe because the long form is one skill call away`);
+  }
+  const SKILL_CEILING = 8000;
+  // Two first-meeting skills predate the ratchet and were tuned by live
+  // measurement (see the roll-call ordering gate above); they keep their own
+  // lower-only ceilings until someone splits them with a fresh measurement.
+  const SKILL_CEILING_LEGACY = { 'roll-call': 21000, 'hiring-round': 18500 };
+  for (const d of skillDirs) {
+    const n = read(`skills/${d}/SKILL.md`).length;
+    const cap = SKILL_CEILING_LEGACY[d] || SKILL_CEILING;
+    if (n > cap) fail(`skills/${d}: ${n} chars exceeds the skill size ratchet (${cap}) — one job per skill; put reference material in a file the skill points at`);
+  }
+}
+
+// ------------------------------------------- no model names in any prompt (v24.0.0)
+// The crew speaks in capability tiers (deep / standard / fast). A model name in
+// prose is a fact that goes stale with every Anthropic release, and four
+// hand-copied tables had already drifted. The alias lives in frontmatter
+// (stamped by scripts/sync-models.mjs from config/model-tiers.json) and nowhere
+// else in a prompt. The names are read from the tier file, so a new alias is
+// covered the moment it is added there.
+{
+  const names = [...new Set(Object.values(TIERS.tiers))].filter((n) => /^[a-z]+$/.test(n));
+  if (names.length) {
+    const NAME_RE = new RegExp(`\\b(${names.join('|')})\\b`, 'i');
+    const targets = [
+      ...agentFiles.map((f) => `agents/${f}`),
+      ...skillDirs.map((d) => `skills/${d}/SKILL.md`),
+      ...readdirSync(join(REPO, 'commands')).filter((f) => f.endsWith('.md')).map((f) => `commands/${f}`),
+    ];
+    for (const p of targets) {
+      read(p).split('\n').forEach((line, i) => {
+        if (/^model: /.test(line)) return;
+        const m = line.match(NAME_RE);
+        if (m) fail(`${p}:${i + 1}: names the model "${m[1]}" in prose — say the tier (deep / standard / fast); config/model-tiers.json is the only place a model is named`);
+      });
+    }
+  }
+}
+
+// ------------------------------------------- memory limits: the skill and the hook must agree (v24.0.0)
+// hooks/otto-notes.mjs enforces the limits; skills/shop-notes states them to
+// the model. If they drift, Otto is told one number and refused at another.
+{
+  const hookSrc = read('hooks/otto-notes.mjs');
+  const num = (name) => Number((hookSrc.match(new RegExp(`export const ${name} = (\\d+)`)) || [])[1]);
+  const noteCap = num('NOTE_CAP');
+  const noteChars = num('NOTE_CHARS');
+  const decisionCap = num('DECISION_CAP');
+  const skill = read('skills/shop-notes/SKILL.md');
+  if (!noteCap || !noteChars || !decisionCap) {
+    fail('hooks/otto-notes.mjs: NOTE_CAP / NOTE_CHARS / DECISION_CAP not found as exported numeric constants');
+  } else {
+    const noteCell = `${noteCap} lines, ${noteChars.toLocaleString('en-US')} characters`;
+    if (!skill.includes(noteCell)) fail(`skills/shop-notes: its limits table must say "${noteCell}" to match hooks/otto-notes.mjs`);
+    if (!skill.includes(`${decisionCap} lines, one line each`)) fail(`skills/shop-notes: its limits table must say "${decisionCap} lines, one line each" to match hooks/otto-notes.mjs`);
   }
 }
 
@@ -678,6 +779,12 @@ if (commands.includes('otto-publish.md')) fail('commands/otto-publish.md is main
     // v23.0.0: the on/off switch — a library every hook imports plus the CLI
     // the /otto command and the clock skill call. Not wired in hooks.json.
     'otto-mode.mjs',
+    // v24.0.0: the shift board — Stop notice (who is still out), dead-marker
+    // close-out, the dormant-Otto reminder, the skill usage log.
+    'otto-shift.mjs',
+    // v24.0.0: the notes cap — a PreToolUse gate on Write|Edit that keeps the
+    // crew's memory files (shop notes, minuted decisions) inside their limits.
+    'otto-notes.mjs',
   ];
   const extra = hookFiles.filter((f) => !EXPECTED_HOOK_FILES.includes(f));
   if (extra.length) fail(`unexpected files in hooks/: ${extra.join(', ')} — a new hook is a new runtime dependency; see README`);
@@ -733,7 +840,21 @@ if (commands.includes('otto-publish.md')) fail('commands/otto-publish.md is main
   const hooks = JSON.parse(read('hooks/hooks.json'));
   const events = Object.keys(hooks.hooks || {});
   // v22.14.0 adds PreToolUse (the payroll gate, otto-payroll.mjs).
-  const ALLOWED_EVENTS = new Set(['SessionStart', 'SubagentStop', 'PostToolUse', 'PreToolUse']);
+  // v24.0.0 adds Stop and UserPromptSubmit, both wired ONLY to otto-shift.mjs
+  // (checked below). Verified live on Claude Code 2.1.357: a Stop hook's
+  // systemMessage is the one hook output the human actually sees.
+  const ALLOWED_EVENTS = new Set(['SessionStart', 'SubagentStop', 'PostToolUse', 'PreToolUse', 'Stop', 'UserPromptSubmit']);
+  for (const ev of ['Stop', 'UserPromptSubmit']) {
+    const entries = hooks.hooks[ev] || [];
+    if (!entries.length) fail(`hooks.json: no ${ev} entry — otto-shift.mjs must be wired there (docs/spec-right-sized-24.0.0.md)`);
+    for (const entry of entries) {
+      for (const h of entry.hooks || []) {
+        const ok = h.type === 'command' && h.command === 'node' && (h.args || []).some((a) => /otto-shift\.mjs$/.test(a));
+        if (!ok) fail(`hooks.json: ${ev} may only run node on hooks/otto-shift.mjs`);
+        if (!(h.timeout > 0 && h.timeout <= 10)) fail(`hooks.json: ${ev} timeout is ${h.timeout}, expected <=10s — it runs at every turn boundary`);
+      }
+    }
+  }
   const badEvents = events.filter((e) => !ALLOWED_EVENTS.has(e));
   if (badEvents.length) fail(`hooks.json wires an unreviewed event: ${badEvents.join(', ')} (allowed: ${[...ALLOWED_EVENTS].join(', ')})`);
   if (!events.includes('SubagentStop')) fail('hooks.json is missing the SubagentStop trace hook');
@@ -797,6 +918,16 @@ if (commands.includes('otto-publish.md')) fail('commands/otto-publish.md is main
   // false-fail the moment a second, differently-named script joined the array.
   if (events.includes('PostToolUse')) {
     for (const entry of hooks.hooks.PostToolUse || []) {
+      // v24.0.0: one more matcher, "Skill", wired only to otto-shift.mjs (the
+      // skill usage log). Everything below this block is the "Task" entry's.
+      if (entry.matcher === 'Skill') {
+        for (const h of entry.hooks || []) {
+          const ok = h.type === 'command' && h.command === 'node' && (h.args || []).some((a) => /otto-shift\.mjs$/.test(a));
+          if (!ok) fail('hooks.json: PostToolUse "Skill" may only run node on hooks/otto-shift.mjs');
+          if (!(h.timeout > 0 && h.timeout <= 10)) fail(`hooks.json: PostToolUse "Skill" timeout is ${h.timeout}, expected <=10s`);
+        }
+        continue;
+      }
       if (entry.matcher !== 'Task') {
         fail(`hooks.json: PostToolUse matcher is "${entry.matcher}", must be "Task" — this is the ONLY matcher `
            + `string for the Task tool; the delivered event's own tool_name field is "Agent", a separate fact `
@@ -835,10 +966,12 @@ if (commands.includes('otto-publish.md')) fail('commands/otto-publish.md is main
   // never runs.
   const payrollHook = existsSync(join(REPO, 'hooks/otto-payroll.mjs'));
   const floorsHook = existsSync(join(REPO, 'hooks/otto-floors.mjs'));
-  const PRETOOLUSE_MATCHERS = new Set(['Task', 'Bash']);
+  const notesHook = existsSync(join(REPO, 'hooks/otto-notes.mjs'));
+  const PRETOOLUSE_MATCHERS = new Set(['Task', 'Bash', 'Write|Edit']);
   if (events.includes('PreToolUse')) {
     let sawPayroll = false;
     let sawFloors = false;
+    let sawNotes = false;
     for (const entry of hooks.hooks.PreToolUse || []) {
       if (!PRETOOLUSE_MATCHERS.has(entry.matcher)) {
         fail(`hooks.json: PreToolUse matcher is "${entry.matcher}", must be one of ${[...PRETOOLUSE_MATCHERS].join('/')} `
@@ -862,12 +995,26 @@ if (commands.includes('otto-publish.md')) fail('commands/otto-publish.md is main
           if (entry.matcher !== 'Bash') fail('hooks.json: otto-floors.mjs is registered on a matcher other than "Bash"');
           sawFloors = true;
         }
+        const isNotes = h.command === 'node' && (h.args || []).some((a) => /otto-notes\.mjs$/.test(a));
+        if (isNotes) {
+          if (entry.matcher !== 'Write|Edit') fail('hooks.json: otto-notes.mjs is registered on a matcher other than "Write|Edit"');
+          sawNotes = true;
+        } else if (entry.matcher === 'Write|Edit') {
+          // Write and Edit fire on every file the human's session touches. The
+          // only thing allowed to sit on that path is the notes cap, which
+          // exits at once for any file that is not a crew memory file.
+          fail('hooks.json: the PreToolUse "Write|Edit" matcher may only run node on hooks/otto-notes.mjs');
+        }
       }
     }
     if (payrollHook && !sawPayroll) {
       fail('hooks.json: PreToolUse is wired but does not invoke node on hooks/otto-payroll.mjs — the payroll '
          + 'gate ships as a file but is never registered, so it silently never runs. See '
          + 'docs/spec-payroll-rule-22.14.0.md §4.');
+    }
+    if (notesHook && !sawNotes) {
+      fail('hooks.json: hooks/otto-notes.mjs ships but is not wired on PreToolUse "Write|Edit" — the memory '
+         + 'limits in skills/shop-notes would be a habit again, not a rule.');
     }
     if (floorsHook && !sawFloors) {
       fail('hooks.json: PreToolUse is wired but does not invoke node on hooks/otto-floors.mjs on matcher "Bash" '
@@ -904,11 +1051,11 @@ if (commands.includes('otto-publish.md')) fail('commands/otto-publish.md is main
   // §4.C). This is the same "two separate SessionStart hooks, deliberately"
   // precedent otto-facts.mjs's own header already established for the
   // "startup" matcher, extended to a second matcher rather than reopened.
-  const EXPECTED_SESSION_START_ENTRIES = goalCompact ? 3 : 2;
+  const EXPECTED_SESSION_START_ENTRIES = (goalCompact ? 3 : 2) + 1; // +1: v24.0.0 dormant reminder (otto-shift.mjs)
   const sessionStartEntries = hooks.hooks?.SessionStart || [];
   if (sessionStartEntries.length !== EXPECTED_SESSION_START_ENTRIES) {
     fail(`hooks.json: expected exactly ${EXPECTED_SESSION_START_ENTRIES} SessionStart entries (the `
-       + `zero-dependency trigger + the Node facts injector${goalCompact ? ' + the goal-anchor compact reader' : ''}), `
+       + `zero-dependency trigger + the Node facts injector${goalCompact ? ' + the goal-anchor compact reader' : ''} + the dormant reminder), `
        + `found ${sessionStartEntries.length}`);
   }
   let sawTrigger = false;
@@ -918,6 +1065,23 @@ if (commands.includes('otto-publish.md')) fail('commands/otto-publish.md is main
     const isCompactEntry = (entry.hooks || []).some(
       (h) => h.command === 'node' && (h.args || []).some((a) => /otto-goal-compact\.mjs$/.test(a))
     );
+    const isShiftEntry = (entry.hooks || []).some(
+      (h) => h.command === 'node' && (h.args || []).some((a) => /otto-shift\.mjs$/.test(a))
+    );
+    if (isShiftEntry) {
+      // Deliberately NOT "startup": startup is covered by the facts block's own
+      // otto_mode line. This entry exists for the sessions that never get a
+      // facts block — a resume, a /clear, a compaction — where a switched-off
+      // Otto used to wake up routing again.
+      if (entry.matcher !== 'resume|clear|compact') {
+        fail(`hooks.json: the otto-shift.mjs SessionStart entry's matcher is "${entry.matcher}", must be "resume|clear|compact"`);
+      }
+      for (const h of entry.hooks || []) {
+        if (h.type !== 'command') fail('hooks.json: SessionStart otto-shift hook must be "type": "command"');
+        if (!(h.timeout > 0 && h.timeout <= 10)) fail(`hooks.json: SessionStart otto-shift timeout is ${h.timeout}, expected <=10s`);
+      }
+      continue;
+    }
     if (isCompactEntry) {
       if (entry.matcher !== 'compact') {
         fail(`hooks.json: the otto-goal-compact.mjs entry's matcher is "${entry.matcher}", must be "compact" — `

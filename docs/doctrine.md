@@ -79,8 +79,10 @@ someone who installed this ten seconds ago**) · **offer and move on**, never as
 no is permanent for the session**, because a colleague who suggests the same thing twice is nagging, and a nag gets
 muted.
 
-**The honest limit:** Otto cannot act without a user turn — there is no background loop. So "proactive" here means
-exactly two things, and we should never imply a third: **doing more than asked inside the turn we were given**, and
+**The honest limit:** Otto cannot act without a user turn — there is no background loop. (Since 24.0.0 Claude
+Code itself wakes Otto when a background robot finishes, and a Stop hook tells the human who is still out; that is
+reporting on work already dispatched, not initiative.) So "proactive" here means exactly two things, and we should
+never imply a third: **doing more than asked inside the turn we were given**, and
 **naming what they did not know to ask for.**
 
 *If they never learn a command and still get the whole company, the design worked. If they had to know what to ask
@@ -92,7 +94,7 @@ agent exhausting to work with:
 | | Reads | Sets |
 |---|---|---|
 | **Tempo** | Blast radius — *can the undo be stated in one line?* | How **carefully** we act |
-| **Scale** | The size of the ask — *a question, a change, a feature, a build* | How much **company** we bring |
+| **Scale** | The size of the ask — *a question, a change, a feature, a build* | How much **company** we bring — since 24.0.0, one of four **lanes** (§5) |
 
 They are **independent**, and the crossed cases are the ones that matter. *"Quick gut-check on our pricing"* is
 high-stakes and still a one-robot answer — **stakes feed tempo, not scale.** *"Just deploy this tiny fix"* is a
@@ -133,6 +135,10 @@ already pinned high (🟣 Vector), or **dispatch the owning robot on opus** for 
 but Vector runs opus by default. A robot still cannot upgrade itself mid-task; it stops, reports the symptom
 and the ruled-out list, and Otto re-dispatches it. **STANDING RULE (Andrew-approved): a genuinely hard build,
 and any robot that trips the stuck-loop ladder, goes back out on opus.**
+
+**RESTATED (24.0.0) — in tiers, not names.** The rule is unchanged; its wording was a liability. "Opus" was the
+top model the day this was written and will not be the top model forever. The standing rule now reads: *goes back
+out **one tier up*** — and `config/model-tiers.json` says what that is today. See §5, "Tiers, not model names".
 
 **Somebody owns it.** Any work crossing two departments has **one named owner** — a single robot accountable for
 the *outcome*, not merely for its own turn of it. Owning does not mean doing; it means **it is not finished until
@@ -359,7 +365,8 @@ We do not follow it to *"opus for everything"*, because our users pay for their 
 cost is a promise we make in the README. Boris is optimising for Anthropic engineers who are not watching
 the bill.
 
-**The rule is now "the tier the work demands":**
+**The rule is now "the tier the work demands"** (the three bullets below name the models these tiers mapped to
+when this was resolved; since 24.0.0 the crew says **fast / standard / deep** and one file does the mapping):
 - **haiku** — bulk token ingestion (read 200k, return a summary), formatting, file moves, status updates,
   test *runs*. This is where cheap genuinely wins, and every source agrees on it.
 - **sonnet** — building, drafting, auditing, testing, **and pricing.**
@@ -454,6 +461,138 @@ careful" — a fail-closed gate and a consent boundary earned every bit of that 
 the tier out loud, every time**, so the decision belongs to the human in the moment, not to the momentum of
 the last scary finding. A board that found something real should raise the tier of *that specific case* on
 its next check — not silently reset the floor for everything that follows it.
+
+---
+
+### Lanes — bring the right amount of company (24.0.0)
+
+**"Delegate by default" was wrong at the small end, and the human felt it before we measured it.** Through
+23.x Otto routed *everything*, including one-line questions, on the theory that the owner's answer is always
+better. The repo's own ledger said what that cost: 60% of dispatches ran alone, one after another; 71.8% were
+declared at ship-grade rigor; the median *iteration* dispatch cost 138K tokens and 6.3 minutes. A robot's prompt
+was 16–21K characters, of which about 12.8K was identical in all thirteen, re-paid on every dispatch. The human's
+report was simpler: small things take too long, and background robots seem to sit idle.
+
+So Scale became four **lanes**, and the bottom one is new:
+
+| Lane | What it is |
+|---|---|
+| **Desk** | Otto does it himself, at plain Claude Code speed. Lookups, quick questions, small reversible edits. |
+| **One robot** | One owner, one dispatch, one line back. |
+| **Team** | Two to four owners, one wave. |
+| **Company** | The whole floor, with a goal anchor and a huddle (how much of each is set by pace, below). |
+
+What decides Desk versus a robot is not "does this match a robot's function" (everything does) but **would the
+owner's answer be meaningfully better or safer?** Money, legal wording, security, architecture others build on,
+copy that ships: yes. *"What branch is this"*: no. Tempo still overrides: a one-way door is never Desk.
+
+The human's seat feeds it (in their own seat they are driving, so Otto stays low and co-pilots), their tier nudges
+it (a Hacker wants the lowest lane that works), and they can set it in plain words at any time. `/otto off`
+remains the far end: no Otto at all. **Between two lanes, take the lower and offer the next** — that rule is
+older than lanes and is the reason the default leans down.
+
+*What we gave up, said plainly:* at the Desk the human gets the foreman's answer, not the specialist's. That is
+the trade. It is the right one for a typo and the wrong one for a contract, and the lane table is where that line
+is drawn.
+
+### Nothing goes quiet — the completion contract (24.0.0)
+
+Claude Code made subagents background-by-default, and our wave rule said "fire the wave, wait for the wave, relay
+the wave". Together they produced silence: work finished and nobody said so until the slowest robot was done, or
+until the human asked. Three rules now:
+
+1. **Foreground unless there is a reason.** A robot Otto is merely waiting on is dispatched in the foreground.
+2. **Relay each result the moment it lands.** A wave is dispatched together, never reported together.
+3. **Never end a turn with a robot out unless you say so** — who, on what, and that the result will be reported.
+
+The backstop is mechanical and was verified live (`docs/spec-right-sized-24.0.0.md`): a Stop hook reads Claude
+Code's own list of running tasks and prints one notice naming who is still out, flags anything out longer than
+15 minutes, and closes out a dispatch that died as `did not return`. A SubagentStop hook *cannot* speak to the
+human (measured: its message is not rendered), so there is deliberately no per-robot "finished" notice; Claude
+Code wakes Otto instead and rule 2 does the rest.
+
+### Tiers, not model names (24.0.0)
+
+A model name in a prompt is a fact with an expiry date. We had the same three names in 53 frontmatter lines, a
+hard-coded set in the validator, four hand-copied tables (one already wrong), and a standing rule that said
+"opus". Now: the crew says **deep / standard / fast**; `config/model-tiers.json` maps each to a model *alias*
+(an alias follows Anthropic's newest release with no edit); `scripts/sync-models.mjs` stamps frontmatter from it;
+the validator refuses a model name anywhere else in a prompt. A new tier is one line in that file. A human who
+wants a new top model before we ship a release sets `modelTiers` in their own profile.
+
+### Meetings the human can watch (24.0.0)
+
+"Robots never call each other" stands — Otto mediates every exchange, which is what keeps one voice from
+paraphrasing another. What changed is that the exchange is now **visible and steerable**. A `huddle` puts one
+question to two to four robots at once; each first states its position in under 80 words, seeing only the
+question (never another robot's answer: they anchor on it); then each is shown the room and answers one
+colleague by name, or, when everyone agreed, says what could sink it; the human can redirect in between; Otto
+closes with the decision, what moved it, **and what is still open, unsoftened**. One exchange is the cap. When
+it runs is set by pace (below): the Company lane at normal or thorough, the Team lane on request, on a real
+conflict, or at thorough; never at quick, and never when the decision is already minuted. The
+bar it has to clear is the human's own: the conversation is worth its tokens only when the answers could differ.
+
+### Shop notes — what the crew learns survives the update (24.0.0)
+
+"A correction made twice is a bug in the system" always ended with *the fix belongs in a file*, and the file was
+usually a robot's prompt — which ships with the plugin and is replaced on every update. Lessons about one
+human's work now go to `<config>/otto-lessons/<robot>.md` and a project's `.claude/otto-lessons.md`: one trigger,
+one action, the evidence, a confidence that rises when the note proves right and falls when the human overrides
+it. Written only on a yes; at most three ride in a brief; capped small. A hook logs which skills are actually
+used, and `skill-stocktake` turns that and the notes into Keep / Improve / Absorb / Promote / Retire proposals.
+Nothing learns silently, and nothing edits a shipped file.
+
+---
+
+### Pace — the second dial (24.0.0)
+
+Lanes answered "how many robots". They did not answer "how much process", and the two are not the same
+question: a founder iterating on a landing page wants three robots and no ceremony, and a one-robot contract
+review can deserve a second pair of eyes. So pace is its own dial, and everything that costs time without
+producing the work hangs off it:
+
+| | Quick | Normal | Thorough |
+|---|---|---|---|
+| Goal | one line, or none | confirmed and pinned on a feature or build | the same |
+| Meeting | none | one, where it earns its time | one before the plan, plus a pre-mortem |
+| Review | none below a one-way door | anything that ships | everything; two reviewers at the door |
+| Saved afterwards | nothing | a decision that will come back; a lesson if a mind changed | the same, plus four lines of look-back |
+
+**Pace is never inferred.** It comes from the human's words, a saved default, or the pace already set for that
+piece of work. When none of those exists on a team-sized job, Otto asks once, with his recommendation first,
+and the answer holds until the work ships or the trend visibly turns (an experiment starts to look like
+something shipping; three rounds on the same files). He never asks on a Desk or One-robot ask: a question on
+every small request is its own kind of slowness. A guessed pace fails silently in both directions, by
+skipping a review the human wanted or by holding a meeting they did not.
+
+Two rules keep it honest. **Pace never moves a floor:** quick does not make a deploy less of a deploy. And
+**memory is the first thing quick drops and the last thing thorough adds,** because a saved line is the one
+cost here that is paid again in every later session. That is also why the limits on saved notes and decisions
+are enforced by a hook rather than asked for: a small tax that compounds is exactly the kind nobody notices
+until the session is slow.
+
+### How the crew decides, and what it is borrowed from (24.0.0)
+
+The meeting format is not decoration. Each part is there because of a known way groups go wrong. The findings
+below are cited from memory and were not re-checked against the sources when this was written; treat the
+attributions as pointers, not as verified references.
+
+| What the crew does | The failure it prevents | Where the idea comes from |
+|---|---|---|
+| Everyone states a position **blind** before hearing anyone | The first speaker anchors the room; people working alone and then pooling produce more and better ideas than a group talking from the start | Brainstorming research on "nominal groups" (Diehl & Stroebe, 1987); independent judgments before discussion in Kahneman, Sibony & Sunstein's *Noise* |
+| Each robot brings **the fact only its craft would know** | Groups talk about what everyone already knows and never surface what one member alone holds | The "hidden profile" studies (Stasser & Titus, 1985) |
+| Disagreement is **real, never assigned** | A designated devil's advocate is discounted; dissent someone actually holds improves the decision | Nemeth and colleagues on authentic dissent (2001); Schweiger, Sandberg & Ragan on structured conflict (1986) |
+| Unanimous? **Pre-mortem** instead of a staged debate | Agreement feels like proof; imagining the failure already happened surfaces reasons people would not otherwise raise | Gary Klein's pre-mortem (2007); "prospective hindsight" (Mitchell, Russo & Pennington, 1989) |
+| **One named decider**; the room advises | Consensus-seeking blends positions into something nobody chose and nobody owns | Decision-rights practice (RAPID / DACI); "disagree and commit" |
+| The close states **what is still open**, unsoftened | Minutes that record only the agreement lose the warning | The same dissent research |
+| Decisions are **minuted with a "revisit if"** | The same argument is re-run because nobody wrote down what would change the answer | Decision-log practice |
+| A build ends with **four lines** | Long retrospectives produce lists nobody acts on | The after-action review: expected, happened, why, what next |
+| Cathode offers **several directions before refining one** | Polishing the first idea; critique that is about taste | Parallel prototyping (Dow and colleagues, 2010); diverge-then-converge in the Double Diamond |
+| Gantry estimates **from past work, not from the parts** | Plans built from the inside run late | Reference-class forecasting (Kahneman & Lovallo; Flyvbjerg) |
+
+Two limits kept on purpose. A meeting is capped (four robots, positions and one exchange) because the value of another
+voice falls fast and its cost does not. And lessons are written only on a yes and only when someone's mind
+actually changed, because a note nobody needed is paid for in every brief it rides in.
 
 ---
 

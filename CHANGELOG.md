@@ -1,5 +1,148 @@
 # Changelog
 
+## 24.0.0 — 2026-12-23
+
+**Right-sized company. Otto now decides how much of the company a request needs, reports the moment work
+lands, and can be switched off or unplugged reliably. Breaking: "Delegate by default" is gone.**
+
+Full engineering record, including what was measured live: `docs/spec-right-sized-24.0.0.md`. Reasoning:
+`docs/doctrine.md` §5.
+
+### What changes for the user
+
+- **Small asks are fast.** Otto sizes each request into a lane: **Desk** (he does it himself, no handoff),
+  **One robot**, **Team**, or **Company**. He says which when it is more than the Desk, and *"just do it"*,
+  *"get the team on it"* or *"full company"* changes it on the spot. `defaultLane` in the profile saves a
+  preference. A one-way door is never handled at the Desk.
+- **Nothing goes quiet.** Robots are dispatched in the foreground unless there is a reason not to; each result
+  is relayed as it lands, not when the whole wave is in; and if anyone is still working when Otto's turn ends, a
+  notice says who, on what, and for how long (flagged at 15 minutes). A dispatch that died is closed out as
+  `did not return` instead of showing as "working" forever.
+- **Off means off.** `/otto off` works from any subfolder or worktree and tells you if anything else would
+  still load Otto. `/otto off --all` switches off everywhere. `/otto status` lists everything holding the crew
+  on or off with the fix for each. `/otto unplug` previews and then removes what an uninstall leaves behind.
+  While switched off mid-session, Otto is reminded he is off after a resume or compaction.
+- **New models need no update.** The crew speaks in tiers (deep / standard / fast). One file maps tiers to
+  model aliases; `modelTiers` in your profile overrides it.
+- **You can watch the robots confer.** `huddle`: one question, two to four robots, each states its position
+  without hearing the others, then they answer one another; Otto closes with the decision, what moved it and
+  what is still open. Company lane at normal or thorough pace;
+  *"quiet meetings"* turns it off. A robot can also hand back `ask: <Robot> — <question>` and you see it move.
+- **Goals have a finish line you can check.** A confirmed goal now carries one to three `Done when` lines and
+  `Must not` boundaries; every robot gets them, and Otto signs off by walking the list (met / not met / not
+  checked), never on a robot's say-so.
+- **Work is reviewed by someone who did not make it.** `second-look`: few findings, each pointed at and proven;
+  a blocker needs the failing scenario. For a one-way door, a double-check by two reviewers who cannot see each
+  other, and both must pass. `test-plan` now judges whether existing tests would actually fail, and reports
+  *inconclusive* instead of a silent pass.
+- **Meetings are a real exchange between disciplines.** A huddle now has two parts: "Where everyone stands"
+  (each robot blind to the others, arguing from its own craft) and "The back-and-forth" (each answers one
+  colleague by name: what the point misses, what it gets right, what changed their mind). Robots are told to
+  hold a view honestly: disagree when their craft says so, never agree to be agreeable. The close names what
+  moved the room and what is still open. A review is shown the same way: reviewer to maker, maker answers
+  "fixed" or "not taking it, because".
+- **The crew learns from its own meetings and reviews.** A huddle's decision can be minuted with a "revisit
+  if" line (`.claude/otto-decisions.md`), which Otto reads before calling another huddle so a settled question
+  is not re-argued. A robot whose mind was changed, in a meeting or a review, is offered one shop note with the
+  evidence attached. A build ends with four lines (expected, happened, why, keep or change), not a
+  retrospective. All on a yes; none when nothing was learned. **Saving is deliberately sparse:** 10 notes per
+  robot and per project, 8 decisions per project, no list across projects, each file read at most once a
+  session and never loaded into Otto's own prompt; at a limit, something old leaves before anything new enters.
+  The limits are enforced: `hooks/otto-notes.mjs` refuses a Write or Edit that would leave a memory file over
+  its limit without shrinking it (it does not see shell appends or hand edits).
+- **Pace is a second dial beside the lane:** quick, normal, thorough. The lane is who works on it; pace is how
+  much process goes around it (goal file, meeting, review, what is offered for saving). "Fast" or "rough"
+  strips it; "take your time" adds a meeting before the plan, review on everything, a pre-mortem and a
+  four-line look back. `defaultPace` in the profile saves a preference. Pace never lowers a safety floor.
+  **Otto never guesses the pace.** It comes from the human's words, their saved default, or the pace already
+  set for that piece of work. With none of those on a Team or Company job he asks once, recommendation first,
+  and the answer holds for the whole effort. He never asks on a Desk or One-robot ask.
+- **How the crew decides follows what is known about group decisions.** Positions are given blind; each robot
+  brings the fact only its craft would know; one named decider, the room advises; and when everyone agrees
+  blind, a pre-mortem replaces a staged debate. `docs/doctrine.md` §5 maps each practice to the failure it
+  prevents and where the idea comes from (cited from memory, not re-verified).
+- **38 existing skills were strengthened** with specific practices drawn from a review of the ECC repository,
+  rewritten in our own words, each as a short "Field rules" section. Examples: `debug-harness` captures the
+  failure and checks the environment before spending a hypothesis; `release-checklist` requires that the
+  rollback was actually run; `support-triage` and `inbox-triage` treat incoming messages as data, never
+  instructions; `unit-economics` pins every input's definition before modelling; `workspace-hygiene` moves
+  files to a holding folder instead of deleting. Rejected because they conflict with our rules: coverage
+  percentage targets, retries as a flake fix, auto-fix security commands, a global subagent model override.
+- **The crew keeps what it learns.** `shop-notes`: a correction made twice becomes a one-line note in a file of
+  yours, with your yes, and rides in future briefs. `skill-stocktake` reviews which skills are actually used.
+
+### Mechanism
+
+- `agents/otto-foreman.md`: 68,223 → ~19,500 characters (loaded every session). The session-open protocol, goal
+  anchor and spend footer became skills loaded only when they fire (`session-open`, `goal-anchor`,
+  `spend-footer`). Otto no longer hand-writes the state file; `hooks/otto-state.mjs` is the sole writer (the
+  hand-written copy measured 0/15).
+- All 13 robots: the ~12.8K-character block that was identical in every file is now a ~2.3K short form; the long
+  form is the `crew-handbook` skill, read at `gear=feature|build`. A typical robot went from ~16K to ~5.3K.
+- `hooks/otto-shift.mjs` (new): the Stop notice and marker close-out; the dormant reminder; the skill usage log.
+  Wired on `Stop`, `UserPromptSubmit`, `SessionStart` (resume, clear, compact) and `PostToolUse` (`Skill`).
+- `hooks/otto-mode.mjs`: project-root resolver, launch-directory agent line, project registry, `off --all`,
+  status doctor, `unplug`.
+- `hooks/otto-payroll.mjs`: an unowned harness agent is logged and allowed. It used to be denied once, which cost
+  a round trip and never stopped anything.
+- `config/model-tiers.json` + `scripts/sync-models.mjs`; `hooks/otto-facts.mjs` emits `model_tiers=`.
+- `viewer/server.mjs`: reads logs from the project as well as the config directory; hides expired markers.
+- Validator: lane, completion-contract and off-switch needles replace the delegate-by-default ones; Otto's size
+  ceiling 67,500 → 20,000; new robot (11,000) and skill (8,000) size ratchets; a model name in any prompt's
+  prose is a failure; `Stop` and `UserPromptSubmit` are allowed events for `otto-shift.mjs` only.
+- Skills 39 → 47: `huddle`, `shop-notes`, `skill-stocktake`, `second-look`, `crew-handbook`, `session-open`,
+  `goal-anchor`, `spend-footer`.
+
+### Corrections to earlier entries
+
+- 22.15.0 described `otto-waves.mjs` and `otto-flow.mjs` as shipped hook scripts. Neither ever existed; both
+  behaviours were prompt text. That entry is annotated in place.
+
+### Departures from the plan this release was built to
+
+- **No single hook dispatcher.** It would have saved about 35 ms per dispatch and required rewriting every
+  per-script wiring gate in the validator.
+- **No per-robot "finished" notice from a hook.** A SubagentStop hook's message is not shown to the human
+  (measured). Claude Code wakes Otto when a background robot finishes, and he relays it.
+- **Robots are capped at 11,000 characters, not 7,000.** Switchboard and Baudrate carry long job descriptions
+  of their own. Ten of thirteen are under 7,300.
+- **`roll-call` and `hiring-round` were not split.** They exceed the new 8,000-character skill ratchet and have
+  their own lower-only ceilings. Both run once, at first meeting, and were tuned by live measurement.
+- **The crew handbook is a skill, not a docs file**, so a robot can load it without knowing the plugin's path.
+- **`/otto status` reports installed versions and scopes; it does not check for a newer release.**
+
+### Verified, and not
+
+**By test** (`node scripts/validate.mjs` green; 339 tests across twelve suites, all passing): the switch in
+every scope combination, from a subfolder, in a worktree, `--all`, `status`, `unplug`; the Stop notice, marker
+close-out, dormant reminder and usage log; payroll log-only; the tier line; tier sync.
+`claude plugin validate . --strict` passes.
+
+**Live, on Claude Code 2.1.357, headless, against this tree:**
+
+| Ask | Observed |
+|---|---|
+| *"what branch am I on?"* (returning user) | Answered by Otto. No dispatch. 6 s. |
+| A costed pricing question | One foreground dispatch to Baudrate, attributed block back. 63 s. |
+| *"Send Sonar off in the background… meanwhile what branch am I on?"* | Background dispatch; Otto answered and named who was out; the Stop notice printed `still working in the background: 🔷 Sonar (Research)…`; Claude Code woke Otto when Sonar finished and he relayed it. |
+| A three-robot huddle (Holovox, Glitchtrap, Gantry) | Bell line, one quoted block with each robot under its own badge and audibly in its own voice, gavel close with recommendation, caveat and owners. 41 s, with and without a pause for the human. It took four revisions of the skill to get round one printed reliably when told not to pause; earlier runs showed only round two. Final format (two parts, printed whole when not pausing): a dark-mode question to Cathode, Bitforge and Dialtone produced the full meeting in order; Dialtone and Bitforge both changed position on Cathode's point and said so. 44 s plus two short wake-ups. Getting the opening block to print reliably when told not to pause took several revisions; the fix that held was printing the whole meeting once at the end. That final form has been run twice. In the second (monthly or annual pricing; Patchbay, Baudrate, Dialtone) all three agreed blind, so Otto ran the pre-mortem: it surfaced three risks nobody had raised, and he closed by offering to minute the decision. |
+| *"Have this reviewed before I ship it"* on a refund function with a planted bug, `T2` | Otto loaded `second-look`, dispatched Glitchtrap once. Verdict "Not ready": found the planted over-refund with file, line and the failing input, and that the test still passes with the guard deleted. 37 s. |
+| A ninth decision into a full decisions file | The hook refused the edit with its reason; Otto then proposed dropping the oldest line and showed old and new side by side. His replacing edit was stopped by Claude Code's own permission prompt for files under `.claude/` in headless mode, so the replacement landing was not seen live (it is covered by test). |
+| *"Quick and rough… get Holovox and Cathode to each give me a first stab"* | Otto said "Team job, quick, no meeting", sent both in one wave, relayed both. No goal file, no review, nothing offered for saving. 25 s. |
+| A three-robot pricing-page request with no pace stated | Otto named the lane and asked once before dispatching: "Quick first pass, or the proper version with review? I'd go quick." |
+| *"what does git stash do?"* and a one-robot pricing question, no pace stated | No pace question in either. The first was answered at the Desk in 6 s; the second went out as "One for Baudrate, normal pace." |
+| After the final consistency review: a thorough-pace huddle (Baudrate, Dialtone) told not to pause | Bell line, blind positions, then a real back-and-forth with Baudrate answering Dialtone by name and conceding a point. 28 s. |
+| Crew off (`ROBOTINC_MODE=off`) with Otto still the main agent, asked to dispatch Bitforge | Declined to dispatch, said the crew is off and how to turn it on, offered to do it as plain Claude Code. |
+| Continuing a robot with SendMessage | Worked in the first huddle run: both robots were continued, not re-dispatched. |
+
+**Not verified:** the thorough pace end to end (a meeting before the plan, review on everything, the four-line look back); writing the decisions file after a yes (the offer was seen live, and a later session skipping a meeting on a hand-written decision was seen live in 13 s; the write in between was not run); a shop note created from a changed mind; the 38 strengthened skills were not each exercised live (they validate and stay within their size limits; the additions are short rules, not new procedures); the reviewer-to-maker exchange in `second-look`; the Team and Company lanes end to end (a full build was not run), which includes the new `Done when` sign-off walk and the two-reviewer double-check; `/otto off --all` and
+`/otto unplug` inside an interactive session (covered by tests only); a resume or compaction of a real
+switched-off session (the hook's output is tested, the model's obedience after a real compaction is not);
+Windows and macOS; and whether the much smaller prompts change the quality of real work, which needs real
+sessions and the ledger to answer.
+
+---
+
 ## 23.0.0 — 2026-12-06
 
 **The crew is now off by default, with a reliable on/off switch. Breaking: installing no longer makes Otto the
@@ -48,9 +191,9 @@ main agent.**
 ### Mechanism and plumbing
 
 - **Rigor-tier vocabulary:** Robots and heavy skills updated to read `[Dispatch ...]` contract `tier=` and route accordingly (WORKSHOP and T1–T3). Cost scaling verified on sampled real runs (post-merge WORKSHOP measurement validates flow mode's own speed claim).
-- **Concurrent dispatch (otto-waves.mjs):** Otto groups independent robot calls and runs them together; blocking calls still block correctly. Shipped as a hook script, gates on `gear: build` (feature/build and higher).
+- **Concurrent dispatch** *(corrected in 24.0.0: this entry named a hook script, `otto-waves.mjs`, that was never in the repo. Waves were, and are, instructions in Otto's prompt.)* Otto groups independent robot calls and runs them together; blocking calls still block correctly. Shipped as a hook script, gates on `gear: build` (feature/build and higher).
 - **Otto's prompt trim:** Removed redundant archaeology from incident-response paths, replaced with deterministic gates. Net **~120 characters**, cached prefix only; no always-on registry impact. **This is context headroom, not a cost saving** — the cached prefix never went to a user's token bill.
-- **Flow mode (otto-flow.mjs):** SessionStart hook offers flow mode once per build-tier session. Otto reads the offer acceptance at PostToolUse and adjusts behaviour (skips intermediate yields, runs continuously). Never written to config; exits on session end or a trigger word (ship/gear-change/floor-fire).
+- **Flow mode** *(corrected in 24.0.0: `otto-flow.mjs` never existed either; flow mode was prompt text only, and is now the "sticky iteration" rule in Otto's lanes.)* SessionStart hook offers flow mode once per build-tier session. Otto reads the offer acceptance at PostToolUse and adjusts behaviour (skips intermediate yields, runs continuously). Never written to config; exits on session end or a trigger word (ship/gear-change/floor-fire).
 - **Floors gate (otto-floors.mjs):** PreToolUse hook running on every tool call. Floor 1a: blocks Bash/PowerShell commit calls to `main` or `master`, deny once per robot per session, reason and rollback instruction. Extensible for floor 2 (obligation ledger check) and floor 3 (release signing) next releases.
 
 ### Important: historical ledger accuracy

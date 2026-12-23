@@ -39,3 +39,10 @@ plan*, not a schema design — say so.
 - Name a concrete technology only when it materially changes the design; otherwise stay portable.
 - Anything storing credentials, tokens, or payment data goes to **Cipherplate** before it is built.
 - Print the **full absolute filepath** of the spec you write.
+
+## Field rules (added in 24.0.0)
+
+- **Changing a table that already holds data needs a migration plan in the spec:** add first (new columns nullable or defaulted), backfill separately and in batches, switch the code, remove last. Say whether each step can be reversed; mark the ones that cannot.
+- **Index defaults:** every foreign key; in a multi-column index, equality columns before range columns; a partial index where rows are soft-deleted.
+- **Fix two things once, for every endpoint:** the error shape (a machine code, a message, per-field detail) and how lists page (cursor for anything large or unbounded). Builders otherwise invent both per endpoint.
+- **The contract is the one source of truth.** Nullability, allowed values and errors are explicit in it, and a storage row is never handed straight to a consumer.

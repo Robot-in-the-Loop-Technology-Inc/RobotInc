@@ -41,3 +41,9 @@ built before the system exists will need rebuilding after it.
 - Accessibility is not a later pass: contrast, focus states, and a visible focus ring are part of the token
   set, not a polish item.
 - Fewer tokens than you want. A system with 200 tokens is a paint box, not a system.
+
+## Field rules (added in 24.0.0)
+
+- **One line of "why" per token group,** kept beside the tokens. It is what stops the tenth grey.
+- **Count radii, shadows and breakpoints too,** and make breakpoints a token group.
+- **Run the template check on the specimen:** gradients on everything, glass cards with no purpose, one corner radius everywhere, the default purple-to-blue. Any of them means it looks generated.

@@ -15,14 +15,16 @@ it, and remove only what you say yes to. It ends by printing the exact command t
 Ask, in plain language, before running anything below:
 
 - **"I just want to work without the robots."** → This is not an uninstall. Run `/otto off` (this project) or
-  `/otto off --global` (everywhere). The crew is off by default since 23.0.0; this only matters if it was
+  `/otto off --all` (everywhere). The crew is off by default since 23.0.0; this only matters if it was
   switched on. Stop here.
 
 - **"Just pause it — I might come back."** → Print `/plugin disable robotinc@robotinc` and explain plainly:
   the plugin stays installed, nothing is touched or deleted, hooks stop firing after `/reload-plugins` or a
   restart, and it's reversible any time with `/plugin enable robotinc@robotinc`. Stop here — no inventory, no
   cleanup, nothing was ever at risk.
-- **"I want it gone — help me clean up first."** → Continue to step 2.
+- **"I want it gone — help me clean up first."** → Continue to step 2. The switch files and Otto's `agent`
+  lines are handled by `/otto unplug` (preview first, `--yes` after their yes): run its preview as part of step
+  2 and fold what it lists into category 3, so they see one inventory, not two.
 
 ## 2. Inventory this machine — read-only, nothing written or deleted yet
 
@@ -31,8 +33,8 @@ never invent a path that isn't really there.
 
 | Category | What it actually is | Exact paths | Default |
 |---|---|---|---|
-| **1. Silent residue** (ours, safe to clear) | Bookkeeping RobotInc's hooks wrote on their own, in the background, while you worked | `<config>/otto-state-global.md`, `<config>/.otto-met`, `<config>/.otto-pending/` (and any stray marker files inside it), `<config>/otto-trace.log`, `<config>/otto-ledger.log`; in the **current project's** `./.claude/`: `otto-state.md`, `otto-trace.log`, `otto-ledger.log`; and, if a session ever crashed mid-write: `.otto-state.lock` and any `otto-state*.tmp-<rand>` files in either location | Recommend **delete** — this is exhaust, not data |
-| **2. Your data** (sacred) | The profile the crew built up about you and your org | `<config>/otto-profile.json`, `<config>/otto-org.json` | Recommend **keep** — the README already promises this file is "yours, survives every update"; don't quietly contradict that here. Ask this **separately** from category 1 |
+| **1. Silent residue** (ours, safe to clear) | Bookkeeping RobotInc's hooks wrote on their own, in the background, while you worked | `<config>/otto-state-global.md`, `<config>/.otto-met`, `<config>/.otto-pending/` (and any stray marker files inside it), `<config>/otto-trace.log`, `<config>/otto-ledger.log`, `<config>/otto-skill-usage.log`, `<config>/otto-unowned.log`, `<config>/otto-projects.json`, `<config>/otto-mode`; in the **current project's** `./.claude/`: `otto-state.md`, `otto-trace.log`, `otto-ledger.log`; and, if a session ever crashed mid-write: `.otto-state.lock` and any `otto-state*.tmp-<rand>` files in either location | Recommend **delete** — this is exhaust, not data |
+| **2. Your data** (sacred) | The profile the crew built up about you and your org, and the lessons it learned | `<config>/otto-profile.json`, `<config>/otto-org.json`, `<config>/otto-lessons/`, `./.claude/otto-lessons.md`, `./.claude/otto-decisions.md` | Recommend **keep** — the README already promises this file is "yours, survives every update"; don't quietly contradict that here. Ask this **separately** from category 1 |
 | **3. A few settings we changed** | Small edits `/robotinc:otto` or Switchboard made to your own Claude Code settings — retiring departments, a couple of performance tweaks | Entries in `<config>/settings.json`: `permissions.deny` for retired departments, `permissions` allowlist lines, `env.CLAUDE_AUTOCOMPACT_PCT_OVERRIDE` | Show the exact reverse of what we added — nothing you set by hand — and ask before applying it |
 | **4. Your own work** (never touched) | Anything you asked the crew to build | `TASKS.md`, `DREAM.md`, and any other deliverable you asked for | **Never offered for deletion, ever** — not even under "just delete everything." Listed here only so you can see, in writing, that none of it is on the chopping block |
 

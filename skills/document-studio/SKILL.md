@@ -72,3 +72,8 @@ The format is the easy half. **A document is not a chat reply saved to disk.**
 - **Never install a dependency to satisfy a format request.** Offer it; let them choose.
 - **The press is not the author.** If the content belongs to another robot, get it from them. Do not write
   Baudrate's numbers or Docket's clauses yourself because you were the one holding the file handle.
+
+## Field rules (added in 24.0.0)
+
+- **Every figure matches one named source,** and the document agrees with itself. Two sources disagree → stop and ask.
+- **Keep fact, inference and recommendation visibly apart,** and date anything that may have gone stale.

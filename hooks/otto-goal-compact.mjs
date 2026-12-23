@@ -3,7 +3,7 @@
 // `matcher: "compact"` entry (hooks.json), independent of otto-facts.mjs's
 // existing `matcher: "startup"` entries.
 //
-// WHY A THIRD, SEPARATE SessionStart HOOK, NOT FOLDED INTO otto-facts.mjs:
+// WHY A SEPARATE SessionStart HOOK, NOT FOLDED INTO otto-facts.mjs:
 // otto-facts.mjs is startup-scoped and comparatively heavy (seven core facts,
 // the first-run inventory gather, the profile-budget computation) — almost
 // none of that matters immediately after a compaction, where the only thing

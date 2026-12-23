@@ -1,0 +1,28 @@
+{
+  "_readme": "The ONE place RobotInc names a model. tiers maps a capability tier to a Claude Code model ALIAS (never a dated model ID): an alias follows Anthropic's newest release on its own, so a new model version needs no edit here. A brand-new tier is a one-line change to 'tiers' followed by `node scripts/sync-models.mjs`. A user can override any tier without waiting for a release via \"modelTiers\" in otto-profile.json. agents/skills list only what is NOT on the default tier. A skill marked \"inherit\" runs on whatever model invoked it.",
+  "tiers": {
+    "deep": "opus",
+    "standard": "sonnet",
+    "fast": "haiku"
+  },
+  "default": "standard",
+  "agents": {
+    "vector-architect": "deep",
+    "gantry-delivery": "fast"
+  },
+  "skills": {
+    "reality-check": "deep",
+    "schema-design": "deep",
+    "blocker-report": "fast",
+    "clock": "fast",
+    "delivery-plan": "fast",
+    "release-checklist": "fast",
+    "roll-call": "fast",
+    "crew-handbook": "inherit",
+    "session-open": "inherit",
+    "goal-anchor": "inherit",
+    "spend-footer": "inherit",
+    "huddle": "inherit",
+    "shop-notes": "inherit"
+  }
+}

@@ -9,12 +9,12 @@
 //   1. Claude Code's native Task UI (agent name + result), for free, once the
 //      robots are actually invoked.
 //   2. Otto reprinting a "↳ Robot — result" line, as instructed by his own
-//      system prompt (agents/otto-foreman.md, pinned via settings.json `agent`).
+//      system prompt (agents/otto-foreman.md, set as `agent` by `/otto on`).
 // What THIS hook adds: a durable, greppable log that survives compaction, so
 // Otto can reconstruct who ran and when by reading a file.
 //
-// This hook is BEST-EFFORT and must stay that way. It is the only part of the
-// plugin that needs `node`, which Claude Code's native installer does not
+// This hook is BEST-EFFORT and must stay that way. Like every hook here it
+// needs `node`, which Claude Code's native installer does not
 // provide. If node is missing the log is never written and nothing else breaks.
 // Never move load-bearing behaviour (the persona, the roster, routing) in here.
 //

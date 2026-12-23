@@ -69,3 +69,9 @@ Or, if something is not ready:
 Never soften a blocker. If it is not ready, say so plainly.
 
 **Then ask the human:** should we ship it?
+
+## Field rules (added in 24.0.0)
+
+- **The rollback was actually run** (staging or a dry run) and the previous build still exists. A rollback that has only been described is a guess.
+- **Name the watch:** which signal, against which normal, for how long, and the number that triggers the undo. "Who gets called" is not enough; say what tells them.
+- **For a schema change:** the old code runs on the new schema, and the migration was tried against production-sized data. This is the case a revert does not undo.

@@ -651,8 +651,10 @@ record('real subprocess: hook stdin->stdout produces a well-formed, parseable bl
   // `inv=off` marker; core grew from 6 to 7 keys (cwd_persona_root added) —
   // 8 parsed keys (7 core + inv), not 7 — plus the hook-level otto_mode=on
   // line the on/off switch appends (hooks/otto-mode.mjs), so 9 from the
-  // subprocess; computeFacts() itself still returns 8.
-  assert(Object.keys(parsed).length === 9, `expected 9 parsed keys from subprocess output (7 core + inv + otto_mode), got ${Object.keys(parsed).length}`);
+  // subprocess; computeFacts() itself still returns 8. v24.0.0 appends one
+  // more hook-level line, model_tiers= (config/model-tiers.json), so 10.
+  assert(Object.keys(parsed).length === 10, `expected 10 parsed keys from subprocess output (7 core + inv + otto_mode + model_tiers), got ${Object.keys(parsed).length}`);
+  assert(/^deep:[a-z-]+,standard:[a-z-]+,fast:[a-z-]+$/.test(parsed.model_tiers), `model_tiers malformed: ${parsed.model_tiers}`);
   assert(parsed.otto_mode === 'on', `expected otto_mode=on, got ${parsed.otto_mode}`);
   assert(parsed.config_dir === configDir, `subprocess config_dir mismatch: ${parsed.config_dir}`);
   assert(parsed.sentinel === 'present', `subprocess sentinel mismatch: ${parsed.sentinel}`);

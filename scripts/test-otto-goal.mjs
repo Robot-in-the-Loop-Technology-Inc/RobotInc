@@ -170,13 +170,13 @@ record('negative: ambiguous gear, lower gear taken, no upgrade accepted — the 
 });
 
 record('negative: no auto-classification exists (structural) — no drift/pivot classifier function, and the human-decides rule is stated verbatim', () => {
-  const foreman = readFileSync(join(REPO, 'agents/otto-foreman.md'), 'utf8');
+  const foreman = readFileSync(join(REPO, 'skills/goal-anchor/SKILL.md'), 'utf8'); // v24.0.0: the goal protocol moved from Otto's prompt to this skill
   const audit = readFileSync(join(REPO, 'hooks/otto-goal-audit.mjs'), 'utf8');
   const compact = readFileSync(join(REPO, 'hooks/otto-goal-compact.mjs'), 'utf8');
   const lib = readFileSync(join(REPO, 'hooks/otto-goal-lib.mjs'), 'utf8');
 
   const CLASSIFIER_SHAPE = /function\s+\w*(classify|detect|infer)\w*(Drift|Pivot|Terminal|Retire|Amend)/i;
-  for (const [label, src] of [['agents/otto-foreman.md', foreman], ['hooks/otto-goal-audit.mjs', audit], ['hooks/otto-goal-compact.mjs', compact], ['hooks/otto-goal-lib.mjs', lib]]) {
+  for (const [label, src] of [['skills/goal-anchor/SKILL.md', foreman], ['hooks/otto-goal-audit.mjs', audit], ['hooks/otto-goal-compact.mjs', compact], ['hooks/otto-goal-lib.mjs', lib]]) {
     assert(!CLASSIFIER_SHAPE.test(src), `${label}: must contain no drift/pivot/terminal-classifying function — found a shape matching one`);
   }
 
@@ -188,7 +188,7 @@ record('negative: no auto-classification exists (structural) — no drift/pivot 
   }
 
   // The human-decides rule must be stated verbatim, not paraphrased away in a future edit.
-  assert(foreman.includes('the human decides. Always. Never a classifier.'), 'agents/otto-foreman.md must state the drift-vs-pivot rule verbatim');
+  assert(foreman.includes('the human decides. Always. Never a classifier.'), 'skills/goal-anchor/SKILL.md must state the drift-vs-pivot rule verbatim');
 });
 
 // Write primitives this repo actually uses (see hooks/otto-state.mjs,

@@ -44,9 +44,37 @@ once you are past `WORKSHOP`.
 
 6. **Then write the tests** — happy path first so it can fail for the right reason, then the edges.
 
+## Judging tests that already exist
+
+Asked whether the tests are "enough", answer from behaviour, not from a percentage:
+
+1. **What changed, and is each changed behaviour tested?** Map the changed functions to their tests. New code
+   paths with no test are the list.
+2. **Would the test fail if the code were wrong?** Delete the line in your head. A test that only checks nothing
+   throws, or asserts on a mock it set up itself, guards nothing.
+3. **Rate each gap by what it costs when it bites:** *critical* (money, data, access) · *important* · *nice to
+   have*. Report the critical ones; mention the count of the rest.
+
+## Running checks, and saying what happened
+
+- **Order:** build, then types, then lint, then tests. Stop at the first red: later results on a broken build
+  are noise.
+- **The exit code is the verdict.** Read it; never summarise a run from how its output looks.
+- **Three verdicts, not two:** *pass* · *fail* · **inconclusive** (could not run it, no baseline to compare
+  against, the environment was missing). Inconclusive is never reported as a pass.
+- **Never run a suite against shared or production data.** If the test config points at one, stop and say so.
+- **Browser checks are read-only by default.** A journey that pays, deletes or sends runs only against a
+  staging address, with test credentials, after a yes.
+
 ## Guardrails
 - **Never weaken or delete a test to make a suite pass.** If a test was wrong, fix the test as its own change
   and say so out loud.
 - Report real command output. Never claim a suite is green without running it.
 - A test that cannot fail is worse than no test — it is a lie with a checkmark.
 - If the plan reveals the design is untestable, that is a **Vector** problem, not a QA problem. Say so.
+
+## Field rules (added in 24.0.0)
+
+- **Add "the other paths" to the enumeration:** the sandbox or mock branch versus the real one, the error path, and whether state is cleaned up after a failure. Assert on the actual response, not only its type.
+- **At `T1` and above, report a guarantee table:** what is guaranteed · the test or command · the result · how to re-run it. A non-engineer can read it, and an unrun test has nowhere to hide.
+- **Local green is not "works there".** Report the target environment separately: verified, failed, or not performed.

@@ -16,7 +16,7 @@ honest **estimate** with its assumptions on the table.
 ## Steps
 1. **Frame the decision.** What call does this model need to support (price point? ship/kill? headcount?).
    Pull the few numbers that actually move it; don't build a 40-row spreadsheet for a yes/no.
-2. **The math is Baudrate's.** He runs on **sonnet, deliberately** — pricing, unit economics and runway are
+2. **The math is Baudrate's.** He runs on the **standard tier, deliberately** — pricing, unit economics and runway are
    *decisions*, not arithmetic, and **a wrong number from the cheapest model is the most expensive output in
    the company.** Do not treat this as a cheap mechanical job:
    > **Hand back to Otto** with the inputs and ask him to put **💰 Baudrate** on it. Ask for: per-unit cost,
@@ -33,3 +33,9 @@ honest **estimate** with its assumptions on the table.
 - Label every figure an **estimate** and list the assumptions — no false precision, no live-ledger claims.
 - Money is a decision aid, not the decision; state the strategic read alongside the number.
 - Stay terse for the Founder hat; lead with the answer.
+
+## Field rules (added in 24.0.0)
+
+- **Pin every input before modelling:** the period, who is counted (paying, active, test accounts excluded), gross or net of refunds and fees, and the date it was read. Most wrong numbers are a definition mismatch, not arithmetic.
+- **The layers must add up,** and each figure matches one named source. Two sources disagree → stop and ask.
+- **A failed checkout is not revenue,** and "per seat" is only real if the product enforces seats.

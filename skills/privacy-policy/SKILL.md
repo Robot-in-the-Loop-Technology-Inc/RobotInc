@@ -58,3 +58,7 @@ lawyer in your jurisdiction review it before it's published.** Once.
   determination is the lawyer's.
 - Never invent what a regulation requires. "Unverified" is a complete answer; Sonar sources the rest.
 - Print the **full absolute filepath** of any draft policy written for the human to read.
+
+## Field rules (added in 24.0.0)
+
+- **Read the incidental flows too:** logs, error tracking and stack traces, URL parameters, browser storage, analytics payloads. This is where personal data goes without anyone deciding it should.

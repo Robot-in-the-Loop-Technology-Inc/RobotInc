@@ -68,8 +68,8 @@ snapshot** — the whole reason that trigger fires is that the payroll changed s
 - other installed plugins (`<config>/plugins/`)
 
 **1b — the unowned sightings log.** After the walk, also read `<config>/otto-unowned.log` if present. The
-payroll gate (`hooks/otto-payroll.mjs`) writes one entry there per built-in agent type Otto reached for and
-was denied — a harness tool that did work no department owns. Each is a candidate the same way an unfiled
+payroll hook (`hooks/otto-payroll.mjs`) writes one entry there per built-in agent type Otto reached for (it
+logs; since 24.0.0 it no longer blocks) — a harness tool that did work no department owns. Each is a candidate the same way an unfiled
 agent file is: surface it in the same report, not a separate one. Absent or empty is the normal case — a
 genuinely new harness tool is rare.
 

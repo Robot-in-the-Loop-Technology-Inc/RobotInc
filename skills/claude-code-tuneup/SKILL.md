@@ -26,9 +26,21 @@ The user wants their Claude Code working *well* — not a feature built. Trigger
    - **At or below 60 → say plainly this is harmful.** Compaction drops nested rules and skill descriptions,
      so an aggressive value evicts Otto's own routing rules and the company quietly stops delegating. 70–80.
 
-3. **Model tiering.** Confirm each robot carries a `model:` pin. **Verify `CLAUDE_CODE_SUBAGENT_MODEL` is
-   NOT set** — it is the highest-priority override and silently discards every pin. If present, explain the
-   damage and offer to remove it.
+3. **Model tiering.** The crew runs on three capability tiers (deep / standard / fast). The plugin maps each to
+   a model **alias**, so a new model version arrives with no change. **Verify `CLAUDE_CODE_SUBAGENT_MODEL` is NOT
+   set** — it is the highest-priority override and silently discards every robot's tier. If present, explain
+   the damage and offer to remove it.
+
+   **New models.** Ask what models their Claude Code offers now (the `/model` picker shows them). If there is a
+   tier above or below what the crew uses that the session's `model_tiers` fact does not name, offer one line in
+   `<config>/otto-profile.json`, shown as a diff, written on a yes:
+
+   ```json
+   { "modelTiers": { "deep": "<the new alias>" } }
+   ```
+
+   That is the whole adoption path: no plugin update, and deleting the line reverts it. Recommend it only when
+   the human wants it; a stronger top tier costs more per call.
 
 4. **Permissions.** Scan recent transcripts for repeated approval prompts. Propose a *narrow* allowlist —
    name each entry and what it grants. Never widen beyond what the user actually does. Confirm `.env` is in
@@ -39,7 +51,8 @@ The user wants their Claude Code working *well* — not a feature built. Trigger
    plugin consent flow is undocumented and this is their data. Explain what each server can see.
 
 6. **Cost.** Give an honest *estimate* of where tokens go (main thread vs subagents; the per-turn routing
-   brief). Label it an estimate. **There is no live ledger** — never imply one.
+   brief). Per-robot token counts are real (`otto-ledger.log`); dollar figures and Otto's own main-thread share
+   are estimates. Say which is which.
 
 7. **Report.** Show the exact `settings.json` diff. Get a yes. Then state what changed and **how to undo each
    change**.
@@ -85,3 +98,8 @@ skill:
 
 The same shape works for anything else worth watching — a news or competitor sweep (Sonar), a CI signal
 (Glitchtrap), an inbox (Dialtone). Connect the source, then make it a routine, then let it draft.
+
+## Field rules (added in 24.0.0)
+
+- **Count the connected MCP servers.** Each one's tool list is paid for on every turn. More than about ten in a project: offer to switch off the unused ones, and prefer a command-line tool where one exists.
+- **When you touch permissions, also list the duplicates** and the entries a wildcard already covers. Offer to remove them, and log each removed line verbatim as the undo.

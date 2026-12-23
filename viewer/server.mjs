@@ -95,6 +95,8 @@ function resolveBySubagentType(subagentType) {
 }
 
 // ------------------------------------------------------- trace.log gap fix
+// LEGACY-LINE HANDLING: otto-trace.mjs has since been fixed (it strips the
+// prefix), so this only repairs lines written by older versions. Original note:
 // CONFIRMED on this machine: otto-trace.mjs looks up ROBOTS[agentType] using
 // the RAW, still-prefixed subagent_type ("robotinc:cathode-design"), which
 // never matches its own un-prefixed map keys. Every crew line it writes for
@@ -143,6 +145,25 @@ function readLastLines(path, maxLines) {
     return [];
   }
 }
+
+// v24.0.0 — hooks/otto-trace.mjs writes its logs to <cwd>/.claude when that
+// directory exists and to CONFIG_DIR otherwise, while this viewer used to
+// read CONFIG_DIR only: in any real project "Working now" worked and
+// "recent" + spend stayed empty. Read both homes (CONFIG_DIR, and the
+// .claude of the directory the viewer was started in) and merge by the ISO
+// timestamp every line starts with.
+function readLogLines(name, maxLines) {
+  const homes = [...new Set([CONFIG_DIR, join(process.cwd(), '.claude')])];
+  const all = [];
+  for (const h of homes) all.push(...readLastLines(join(h, name), maxLines));
+  if (homes.length > 1) all.sort((a, b) => (a.slice(0, 24) < b.slice(0, 24) ? -1 : a.slice(0, 24) > b.slice(0, 24) ? 1 : 0));
+  return all.slice(-maxLines);
+}
+
+// A pending marker older than this is a dispatch that died without a
+// SubagentStop; hooks/otto-shift.mjs closes it out as "did not return" at the
+// next turn end. Until then, do not show it as live work.
+const PENDING_EXPIRE_S = 90 * 60;
 
 const TRACE_SEP = '  ↳ ';
 
@@ -203,7 +224,7 @@ function buildLedgerIndex() {
   // matching trace line with, in the same run — exact-string timestamp match
   // is a reliable join key. Cap the scan; a huge ledger only needs its tail
   // to cover the handful of "recent" trace lines we're about to render.
-  for (const line of readLastLines(LEDGER_LOG, 2000)) {
+  for (const line of readLogLines('otto-ledger.log', 2000)) {
     const parsed = parseLedgerLine(line);
     if (parsed) map.set(parsed.ts, parsed);
   }
@@ -220,7 +241,7 @@ function buildLedgerIndex() {
 // just the recent tail.
 function readAllLedgerRows() {
   const rows = [];
-  for (const line of readLastLines(LEDGER_LOG, Infinity)) {
+  for (const line of readLogLines('otto-ledger.log', Infinity)) {
     const parsed = parseLedgerLine(line);
     if (parsed) rows.push(parsed);
   }
@@ -495,6 +516,7 @@ function getWorking() {
       const secondsWorking = Number.isFinite(startedMs)
         ? Math.max(0, Math.round((Date.now() - startedMs) / 1000))
         : null;
+      if (secondsWorking !== null && secondsWorking > PENDING_EXPIRE_S) continue;
       out.push({
         name: identity.name,
         role: identity.role,
@@ -514,7 +536,7 @@ function getWorking() {
 
 function getRecent() {
   const ledgerIndex = buildLedgerIndex();
-  const lines = readLastLines(TRACE_LOG, RECENT_COUNT);
+  const lines = readLogLines('otto-trace.log', RECENT_COUNT);
   const out = [];
   for (const line of lines) {
     let parsed;

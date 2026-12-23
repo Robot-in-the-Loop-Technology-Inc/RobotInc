@@ -56,3 +56,9 @@ open, that's `delivery-plan`, and it's Gantry's.
 ## Output
 A roadmap (`.md`): goal, wedge, sequence, explicit not-doing list. One terse line back to Otto:
 `roadmap set, wedge = <one line>, 2 items explicitly deferred → Gantry once wedge is greenlit`
+
+## Field rules (added in 24.0.0)
+
+- **Each step is a bet you can lose:** "we believe X will do Y for Z; we will know when <measurable>".
+- **Write items as outcomes a user would notice,** with a status (pending, in progress, done). Engineering tasks belong to Gantry.
+- **The first step needs a "why now".** If nothing changed, it can probably wait.

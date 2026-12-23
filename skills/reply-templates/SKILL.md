@@ -60,3 +60,8 @@ rewritten every time, which defeats the template.
 - Never invent a fact, a date, or a promise to fill a slot. Mark it for human confirmation instead.
 - A refund template's policy content belongs to `refund-policy` / Docket; this skill owns tone only.
 - If the human has no past replies to learn from, ask for samples — don't default to a generic tone.
+
+## Field rules (added in 24.0.0)
+
+- **Capture the voice once, as a short profile, and reuse it:** rhythm, how claims are made, moves they like, moves they never make, the sign-off. If their samples split (formal here, casual there), record the split; do not average it.
+- **A no names the policy, offers at least one alternative, and never leaves the customer with nothing to do.** A refund confirmation leads with the amount and when it arrives.

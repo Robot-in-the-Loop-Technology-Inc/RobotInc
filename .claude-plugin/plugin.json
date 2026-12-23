@@ -1,8 +1,8 @@
 {
   "name": "robotinc",
   "displayName": "RobotInc",
-  "version": "23.0.0",
-  "description": "Otto the crimson foreman plus a 13-robot crew as real, model-tiered Claude Code subagents — with proactive routing, per-turn reinforcement that survives compaction, and honest guardrails.",
+  "version": "24.0.0",
+  "description": "Otto the crimson foreman plus a 13-robot crew as real, model-tiered Claude Code subagents — right-sized to each request (from plain Claude Code speed to a full company), with meetings you can watch and honest guardrails.",
   "author": {
     "name": "Robot in the Loop Technology Inc",
     "url": "https://robotintheloop.io"

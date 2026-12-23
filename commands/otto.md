@@ -1,10 +1,10 @@
 ---
-description: "Provision your robot company, or switch the crew: /otto on | off | status [--global]. Plain /otto runs the interview."
-argument-hint: "[on|off|status] [--global]"
+description: "Provision your robot company, or switch the crew: /otto on | off | status | unplug. Plain /otto runs the interview."
+argument-hint: "[on|off|status|unplug] [--global|--all] [--yes]"
 ---
 ## 0. The on/off switch: check `$ARGUMENTS` first
 
-If `$ARGUMENTS` starts with `on`, `off` or `status`, do **only** this, then stop. No interview, no routing,
+If `$ARGUMENTS` starts with `on`, `off`, `status` or `unplug`, do **only** this, then stop. No interview, no routing,
 no relay line, no otto-state write:
 
 ```
@@ -18,6 +18,16 @@ work as plain Claude Code (built-in agents allowed, no robots, no relay, no otto
 Otto from the next request. Explicitly invoking this command is the human's consent to the settings change it
 makes, so no second confirmation is needed. Scope is the current project unless `--global` is given; project
 scope writes `.claude/otto-mode` and `.claude/settings.local.json`, never the team-shared settings file.
+
+- **`off --all`** switches off globally, here, and in every project that was ever switched on. Use it when the
+  human says "everywhere", "completely", or "it keeps coming back".
+- **`status`** lists every thing still holding the crew on or off, each with its fix. If the output says
+  `NOT FULLY OFF`, tell the human in one plain line what is left and offer to run the fix it names.
+- **`unplug`** previews what uninstalling leaves behind and changes nothing. Show the preview, and only after
+  the human says yes run it again with `--yes` (add `--deny-rules` only if they also want the retired-department
+  rules removed). Then give them the uninstall commands it printed: a plugin cannot uninstall itself.
+- The switch finds the project by walking up from the current folder, so it works the same from a subfolder
+  or a git worktree.
 
 With no argument (plain `/otto`), first run `... otto-mode.mjs on --cwd="$PWD"` the same way, so the company
 you are about to provision is actually switched on for this project, then continue below.

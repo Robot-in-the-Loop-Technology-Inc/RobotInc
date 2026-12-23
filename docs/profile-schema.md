@@ -6,24 +6,30 @@ small; put detail in the files it points at.
 
 **Nothing in this file is written without showing the human the change and getting a yes.** No exceptions.
 
-Five files read or write this. They must all agree with *this page*, and none of them may restate the schema:
+These files read or write this. They must all agree with *this page*, and none of them may restate the schema:
 `agents/otto-foreman.md` (reads) · `commands/otto.md` (writes) · `commands/standup.md` (reads `lastTuneup`) ·
 `skills/roll-call/SKILL.md` (writes at first meeting) · `skills/hiring-round/SKILL.md` (writes `org`) ·
 `skills/workspace-hygiene/SKILL.md` (writes `workspace`) · `skills/claude-code-tuneup/SKILL.md`
-(writes `lastTuneup`).
+(writes `lastTuneup`, proposes `modelTiers`) · `skills/session-open/SKILL.md` (reads, on Otto's behalf) ·
+`skills/skill-stocktake/SKILL.md` (writes `lastStocktake`) · `hooks/otto-facts.mjs` (reads `modelTiers`).
 
 ## Sibling files — not this schema, and not consent-gated
 
-Four files sit beside `otto-profile.json` at session open. **None of them are `otto-profile.json`, none of
+These files sit beside `otto-profile.json`. **None of them are `otto-profile.json`, none of
 them require a yes before writing, and each answers exactly one question.** A robot reading the wrong one for
 a given question is the drift this table exists to prevent.
 
 | File | Answers | Consent | Written by |
 |---|---|---|---|
 | `<config>/.otto-met` | Have we met this user at all? | Not gated — operational bookkeeping | `roll-call`, the instant the card is drawn |
-| `./.claude/otto-state.md` (this project, cwd only — never `<config>`) | What has each robot recently worked on — active work among it? Upsert only, no clear path; cap-8 recency eviction, not a done/active classifier (tried twice, failed in opposite directions both times) | Not gated — same footing as the trace log | `agents/otto-foreman.md` (prompt-driven, at relay time), **and** `hooks/otto-state.mjs` (mechanical backstop, at Task completion — `SubagentStop` for background, `PostToolUse` for foreground) — same grammar, same upsert key; the hook exists because the prompt-driven write alone measured 0/15 |
+| `./.claude/otto-state.md` (this project, cwd only — never `<config>`) | What has each robot recently worked on — active work among it? Upsert only, no clear path; cap-8 recency eviction, not a done/active classifier (tried twice, failed in opposite directions both times) | Not gated — same footing as the trace log | `hooks/otto-state.mjs` only (at Task completion — `SubagentStop` for background, `PostToolUse` for foreground). Through 23.x Otto's prompt also hand-wrote this line; that write measured 0/15 and was removed in 24.0.0. Read by `skills/session-open` |
 | `<config>/otto-state-global.md` | Same question, across ALL projects on this machine, tagged `[project]` | Not gated — same footing as the trace log | `hooks/otto-state.mjs` only |
 | `./.claude/otto-trace.log` (or `<config>/otto-trace.log` if there is no project) | What did the crew do, historically? | Not gated | `hooks/otto-trace.mjs`, best-effort |
+| `<config>/otto-lessons/<robot>.md`, `./.claude/otto-lessons.md` | What has the crew learned about how this human wants the work done? | **Gated — every note needs a yes** | `skills/shop-notes` (Otto, inline) |
+| `./.claude/otto-decisions.md` | What has been decided here, by whom, and what would reopen it? One line each, cap 8, per project only | **Gated — a yes per decision** | `skills/shop-notes` (Otto, inline); read by `skills/huddle` |
+| *(limits on the three memory files above)* | 10 notes (about 1.5 KB) per file; 8 decisions | Enforced | `hooks/otto-notes.mjs` refuses a Write or Edit that would leave a file over its limit without shrinking it |
+| `<config>/otto-skill-usage.log` | Which skills are actually used? Names and times only | Not gated | `hooks/otto-shift.mjs`; read by `skills/skill-stocktake` |
+| `<config>/otto-mode`, `./.claude/otto-mode`, `<config>/otto-projects.json` | Is the crew on here? Which projects were switched on? | The `/otto` command is the consent | `hooks/otto-mode.mjs` only |
 | `./.claude/otto-ledger.log` (same directory as the trace log) | What did each robot's work cost — tokens, duration? | Not gated — same footing as the trace log; a finance feature, not a safety one | `hooks/otto-trace.mjs`, best-effort; read by 💰 Baudrate on request |
 
 **One file, one question, always:**
@@ -44,7 +50,7 @@ two different pieces of prose each believed they owned the answer.
 
 ## The memory cap
 
-`otto-profile.json` has no eviction and nothing regenerates it — the five writers above only ever append to
+`otto-profile.json` has no eviction and nothing regenerates it — the writers above only ever append to
 `style.prefers` / `avoid` / `declined`, `org.prefer` / `shadowed`, and `workspace.neverTouch`. Left alone, it
 grows forever. **The file is capped at 2,000 characters**, measured as a character count via `.length` on the
 raw string read from disk — not on-disk byte size, not tokens. That is roughly **3x the fully-populated
@@ -67,7 +73,14 @@ checks it against the figure stated in this section so the two can never quietly
   "seats":     ["Engineering", "Strategy / Leadership"],  // the canonical list, below
   "tier":      "Operator",                                // Visionary | Operator | Hacker
   "verbosity": "balanced",                                // brief | balanced | thorough
-  "scale":     "business",                                // utility | prototype | business
+  "scale":     "business",                                // legacy (utility | prototype | business): written by older setups, no longer read; lanes replaced it
+
+  // ── How much company to bring by default (they can override per request in plain words) ──
+  "defaultLane": "auto",          // auto (default: Otto sizes each request) | desk | one-robot | team | company
+  "defaultPace": "normal",        // quick | normal | thorough. Absent: Otto asks once on a Team or Company job; small asks run at normal
+
+  // ── Model tier overrides (optional; omit to use the plugin's config/model-tiers.json) ──
+  "modelTiers": { "deep": "opus" },  // tier -> model alias. The way to adopt a new top model without a plugin update.
 
   // ── How much unsolicited spend reporting they want (read like verbosity) ───
   "spendReporting": "build-end",  // off | on-request | build-end (default) | verbose
@@ -90,7 +103,8 @@ checks it against the figure stated in this section so the two can never quietly
   },
 
   // ── Housekeeping ───────────────────────────────────────────────────────────
-  "lastTuneup": "2026-07-12"
+  "lastTuneup": "2026-07-12",
+  "lastStocktake": "2026-12-01"   // skill-stocktake's last pass; missing or over a month old -> offer one
 }
 ```
 
@@ -171,7 +185,7 @@ Changing it is a one-field edit — *"be brief from now on"* is never a rebuild.
 ## `spendReporting` — how much unsolicited spend reporting they want
 
 **Their setting, read the same way as `verbosity`, never our inference.** Governs only the *proactive* footer
-`agents/otto-foreman.md` rides on the goal anchor's final summary at the end of a feature/build effort — it
+the `spend-footer` skill adds to the final summary at the end of a feature/build effort — it
 never gates Baudrate reading `otto-ledger.log` on request, which stays available at every setting.
 
 | Value | Means |
@@ -191,6 +205,7 @@ human has to discover first (`docs/spec-spend-report.md` §2, §7).
 Written only from **observed behaviour**, and only with a yes. Otto says in one line what he learned:
 a colleague who changes without telling you is unsettling, not helpful.
 
+- **`avoid: ["meetings"]`** — set when they say *"quiet meetings"*: the `huddle` skill then never runs.
 - **`prefers` / `avoid`** — they skip the reasoning every time → `brief`. They ask *"just the table"* twice →
   lead with the table.
 - **`declined`** — an offer they have turned down **in more than one session**. A no is permanent for the
@@ -217,3 +232,29 @@ helping; it is a second job.**
 The date Switchboard last audited the Claude Code setup. Missing or older than a fortnight → *offer* a
 `claude-code-tuneup` pass in one line, then move on. **Offer; never perform unasked**, and never turn a
 standup into a maintenance lecture.
+
+## `defaultLane`
+
+How much company Otto brings when the request does not say. `auto` (the default, and what a missing field means)
+lets Otto size each request into a lane. `desk` keeps him out of the way: he handles things himself and only
+dispatches when asked or when a floor requires it (security on dependencies, auth and payments; a one-way door).
+`one-robot`, `team` and `company` raise the floor instead. Whatever is saved here, a plain-words override in the
+conversation ("just do it", "get the team on it", "full company") wins for that request.
+
+## `defaultPace`
+
+How much process goes around the work when the request does not say: meetings, review, and what is offered for
+saving. `quick` strips it (no meeting, no review below a one-way door, nothing saved). `normal` is the middle.
+`thorough` adds a meeting before the plan, review on everything, and a short look back at the end. It is
+separate from `defaultLane`, which decides who works on it. Plain words in the conversation ("quick", "take
+your time") override it for that piece of work. With no words and no saved value, Otto asks once on a
+team-sized job and offers to save the answer here; he never guesses. Pace never lowers a safety floor: a one-way door is always
+ask-first.
+
+## `modelTiers`
+
+Optional. Maps a capability tier (`deep`, `standard`, `fast`) to a Claude Code model alias, overriding the
+plugin's `config/model-tiers.json` for this human. It exists so a new model can be adopted the day it ships,
+with no plugin release: one line added, one line deleted to revert. It changes what Otto passes when he
+re-dispatches a robot one tier up or down; each robot's own default tier still comes from the plugin.
+

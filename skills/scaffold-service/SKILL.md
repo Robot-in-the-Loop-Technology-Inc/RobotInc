@@ -50,3 +50,9 @@ past it.
 - `feature/<task>` branch only; commit/push only when the user asks.
 - No secrets in code — `.env` + env vars only (`.env` git-ignored).
 - Stay in the user's tier (as stated in Otto's dispatch): explain tradeoffs briefly, use standard terms, don't over-narrate.
+
+## Field rules (added in 24.0.0)
+
+- **Search before you scaffold.** Grep the repo for a module that already does the job, then decide: adopt, extend, or build. If a place you would normally look was unreachable, say so; never report "nothing exists" from a search that did not run.
+- **Every check gets a status:** pass · fail · blocked · not applicable. A required check that did not run is never a pass, and it makes the whole result *not ready*.
+- **Getting to green is a minimal diff.** Collect all the errors first, fix what blocks the build before any warning, and do not refactor, rename or change logic on the way.

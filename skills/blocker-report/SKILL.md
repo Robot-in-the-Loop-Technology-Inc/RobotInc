@@ -50,3 +50,8 @@ Never write "X is fine" or "X is progressing smoothly." Report blockers. Report 
 If nothing is blocked: *"No blockers. Critical path on track."* That is all.
 
 **Then ask:** what needs unsticking?
+
+## Field rules (added in 24.0.0)
+
+- **Stale has a threshold:** no movement across two check-ins, or the same failure twice, is stalled, whatever the owner says.
+- **Each blocker ends with the exact next move and who makes it.**

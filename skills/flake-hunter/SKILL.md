@@ -52,3 +52,8 @@ single test, find the category, hand off. Non-reproduction at the tier's count i
 - **The loop count comes from the tier in Otto's dispatch, never from how worried you are.** A flake that
   reproduces 3/20 is proven; running it 100 more times does not make it more proven, it makes it more
   expensive. **Non-reproduction at the tier's count is a finding, not a failure** — report it and hand back.
+
+## Field rules (added in 24.0.0)
+
+- **Reproduce with caches and replays off.** A cached run replays an old result and reports "could not reproduce".
+- **If a test must be parked,** the skip carries the reason and a reference in the code itself, and you say what is now unguarded.

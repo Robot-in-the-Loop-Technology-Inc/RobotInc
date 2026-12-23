@@ -16,11 +16,11 @@
 // is on the payroll iff it is (1) a stock robot, (2) one of the user's own
 // agents (user- or project-level), or (3) filed in otto-org.json — a real
 // hired agent at any routing verb, a built-in ONLY with an explicit `prefer`.
-// Everything else is UNOWNED: denied ONCE per session at PreToolUse, with the
-// deny reason naming the owning department, then ALLOWED on the second attempt
-// as an escape hatch (the future-proofing mechanism — a genuinely new
-// Anthropic capability no department covers is never walled off, it just
-// takes two calls until it is filed `prefer`).
+// Everything else is UNOWNED. Through 23.x an unowned dispatch was denied once
+// per session and allowed on the second attempt. Since v24.0.0 it is ALLOWED
+// and LOGGED (otto-unowned.log, once per session per type): the deny bought a
+// wasted round trip on small asks and stopped nothing. The predicate, the log
+// and the hiring round's use of it are unchanged.
 //
 // NO LIST OF BUILT-IN NAMES EXISTS ANYWHERE HERE, on purpose. The predicate
 // recognizes the payroll by membership, never the harness by an enumerated
@@ -37,8 +37,8 @@
 //
 // SILENT ON ALLOW: an allowed dispatch (on payroll, second attempt, or any
 // fail-open path) prints NOTHING and exits 0 — a hook with no opinion, which
-// falls through to normal permission flow. Only a first-sighting unowned
-// dispatch prints a `permissionDecision: "deny"` block.
+// falls through to normal permission flow. Since v24.0.0 an unowned
+// dispatch is logged and allowed too: this hook never prints a deny.
 
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -287,16 +287,22 @@ export function evaluate(payload, opts = {}) {
     // Branch 2 — on the payroll. Silent allow, zero writes.
     if (onPayroll(type, opts)) return { decision: 'allow', branch: 'on-payroll' };
 
-    // Unowned. Branch 3 (first this session) denies + logs the sighting;
-    // branch 4 (second+) allows — the escape hatch.
+    // Unowned. Since v24.0.0: log the first sighting this session and allow;
+    // later sightings allow silently. Nothing here denies.
     const env = opts.env || process.env;
     const home = opts.home || homedir();
     const configDir = opts.configDir || configDirOf(env, home);
     const sessionId = String(payload.session_id || '');
 
+    // v24.0.0 — LOG, DO NOT DENY. This used to deny the first sighting per
+    // session and allow the second. The deny cost a full round trip on
+    // exactly the small asks the lanes exist to make fast (a read-only search
+    // from Otto's desk), and the escape hatch meant it never actually stopped
+    // anything. The sighting is still logged once per session so the hiring
+    // round can offer to file the tool under a department.
     if (trackerDecision(configDir, sessionId, type) === 'deny') {
       logSighting(configDir, type);
-      return { decision: 'deny', branch: 'unowned-first', reason: denyReason(type) };
+      return { decision: 'allow', branch: 'unowned-logged' };
     }
     return { decision: 'allow', branch: 'unowned-repeat' };
   } catch {

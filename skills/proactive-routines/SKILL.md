@@ -144,3 +144,5 @@ set up so `/standup` can report on it.
 
 Tell the human, in one line each: what fires it, what it can see, how it reports, and **what it will never do
 without asking**. Then record it in `TASKS.md` so it isn't a ghost running somewhere nobody remembers.
+
+**A routine needs a yes/no done-check, a "must not" line, and a stop after three failed tries.** (Added in 24.0.0.)

@@ -39,3 +39,9 @@ The user needs words that sell: a landing page, a launch announcement, a value p
   read as warranties.
 - Match the user's own voice if they have one. Read what they've already published.
 - Print the **full absolute filepath** of the copy you write so the human can review it.
+
+## Field rules (added in 24.0.0)
+
+- **Lock one sentence before any copy:** "<product> helps <who> <get what> by <how>". The headline is written from it.
+- **Two exit tests.** Five seconds: who it is for, what it does, why act now. And the swap test: if the page would work unchanged for a competitor, it is not finished.
+- **Banned:** "learn more" and "click here" as the main button, urgency with no real deadline, proof with no number or name. Ads and emails must claim exactly what the page claims.

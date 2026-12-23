@@ -63,3 +63,9 @@ the sake of a tidier answer.
   both, don't overwrite what they said.
 - This skill produces a finding, not a win-back campaign. A win-back offer is a Holovox/Baudrate call the
   human makes deliberately, not a default next step here.
+
+## Field rules (added in 24.0.0)
+
+- **A third bucket: mechanical churn.** A failed payment, a duplicate subscription, no way to cancel or change plan without writing in. It is neither a broken promise nor a bad fit, and it is the cheapest to fix.
+- **Set what the site promises beside what the product does,** and report the gap as its own line.
+- **Counts before percentages.** "Three of seven" is honest; "43%" hides that it is three accounts.

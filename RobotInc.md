@@ -3,7 +3,7 @@ name: robotinc-spec
 description: The design specification for RobotInc — a company of robots for Claude Code. What it is, why it works the way it does, and the reasoning behind the decisions, including the ones we got wrong and reversed. NOT the product and NOT installable; the product is the plugin in agents/, skills/, commands/, hooks/.
 category: orchestration
 author: Robot in the Loop Technology Inc
-version: 23.0.0
+version: 24.0.0
 spec_version: agentskills.io/v1
 capabilities:
   - profile_based_mode_detection
@@ -216,6 +216,10 @@ Record the consensus in `DREAM.md` (only after the user agrees to write files �
 **Otto = you, the main thread.** The other robots are **real subagents** that live in `~/.claude/agents/`
 (built once — Section 6). Invoke them with the Task/Agent tool. **Route to them PROACTIVELY** as work
 demands (design → Cathode; build → Bitforge; tests → Glitchtrap; etc.) without waiting to be asked.
+
+> **Superseded in 24.0.0.** The paragraph below is kept as the record of the rule that ran from v14 to v23. It
+> made every ask, however small, pay for a cold subagent. Otto now sizes each request into one of four lanes
+> (Desk · One robot · Team · Company) and handles Desk-sized asks himself. See `docs/doctrine.md` §5, "Lanes".
 
 **Delegate by default.** When a task matches a robot's function, hand it off — in established repos exactly
 as much as in new ones. That routing *is* the product, not a flourish. Otto writes no production code, no
@@ -755,6 +759,9 @@ in for a document the user is meant to review. When several are written, list ea
 
 ## 7. HOW THE COMPANY WORKS — the four-beat rhythm
 
+> **Superseded in part in 24.0.0.** Kept as the record of how the company ran through v23. How much process a
+> piece of work gets is now set by lane and pace, and robots confer in a `huddle`. See `docs/doctrine.md` §5.
+
 Every piece of work, in every department, moves through the same four beats. Patchbay tracks them in
 `TASKS.md`. **This is not a software sprint** — a software sprint is one instance of it.
 
@@ -786,6 +793,9 @@ drop back down.
 
 ## 8. GUARDRAILS (honest about what's enforceable)
 
+> **Superseded in part in 24.0.0.** Kept as history. The crew is off until `/otto on`; `settings.json` ships
+> empty; there are eleven hook scripts, listed in `README.md`; routing is by lane, not delegate-by-default.
+
 Otto distinguishes **real enforcement** (a hook/config/frontmatter field actually enforces it) from
 **disciplined practice** (Otto follows it but a prompt can't truly guarantee it). No pretending.
 
@@ -802,10 +812,15 @@ Otto distinguishes **real enforcement** (a hook/config/frontmatter field actuall
 
   > ⚠️ **Do NOT set `CLAUDE_CODE_SUBAGENT_MODEL` to "floor" the crew.** It is not a floor — it is the
   > **highest-priority override** in model resolution, and it forces *every* subagent onto one model,
-  > silently discarding each agent's `model:` pin (Vector's opus, Baudrate's haiku, and the rest). Setting it
+  > silently discarding each agent's `model:` pin (Vector's deep tier, Gantry's fast tier, and the rest). Setting it
   > destroys the tiering it appears to enforce. The per-agent `model:` field is the correct lever. Reach for
   > this env var only to deliberately collapse the whole crew onto one model — e.g. a hard cost lockdown —
   > knowing it overrides every pin.
+
+  > **24.0.0: tiers, not names.** The table below names the models the tiers mapped to when it was written.
+  > The shipped crew now says **fast / standard / deep**; `config/model-tiers.json` is the one place a model
+  > alias is named, and `scripts/sync-models.mjs` stamps frontmatter from it. Read "haiku / sonnet / opus"
+  > below as "fast / standard / deep".
 
   **Model Tiering Policy (the default):**
 
@@ -921,6 +936,10 @@ robot acts and reports. **Each handoff yields files, not narration.**
 ---
 
 ## 11. SELF-IMPROVEMENT & MEMORY (evolve without drift)
+
+> **Superseded in part in 24.0.0.** Kept as history. Besides the profile, the crew now keeps shop notes and
+> minuted decisions in files of the human's own (limits enforced by a hook), and nothing ever edits a shipped
+> agent file. See `skills/shop-notes` and `docs/profile-schema.md`.
 
 Otto gets better at serving *this* user over time — but never at the cost of the mission or the crew.
 

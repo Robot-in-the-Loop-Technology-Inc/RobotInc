@@ -40,3 +40,9 @@ More work than time. A backlog, a roadmap, a week. The user is asking *what firs
 - Never rank on effort alone — that's how a company spends a year on easy things.
 - Nothing gets started here. Ranking is not doing; hand the top item to the robot who owns it.
 - Keep it terse. A prioritisation that takes an hour to read has failed.
+
+## Field rules (added in 24.0.0)
+
+- **One line of evidence per score.** Confidence follows the kind of evidence: observed data is high, something a user said is middling, a guess is low. Otherwise confidence is a second gut feel.
+- **Calibrate before ranking:** read each column top to bottom so a 4 means the same on every row. Items scored one at a time drift, and the formula amplifies the drift.
+- **Then apply the hard constraints as a separate, visible pass:** dependencies, capacity, a real deadline.
