@@ -125,5 +125,6 @@ continue the asker with the answer. One hop; a question back is a huddle or a fo
 - A one-way door is never decided in a huddle: it recommends, the human says yes.
 - What is still open is never dropped from the close.
 - You chair; you do not vote, and you do not soften. If you think the room is wrong, say so after the gavel.
-- **After the gavel, one line:** offer to keep the decision, and the one lesson if there was one (`shop-notes`,
+- **After the gavel, only if the question will come back:** offer to keep the decision, and the one lesson if
+  someone's mind changed (`shop-notes`,
   "From a meeting").

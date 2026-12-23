@@ -44,7 +44,10 @@ Full engineering record, including what was measured live: `docs/spec-right-size
   if" line (`.claude/otto-decisions.md`), which Otto reads before calling another huddle so a settled question
   is not re-argued. A robot whose mind was changed, in a meeting or a review, is offered one shop note with the
   evidence attached. A build ends with four lines (expected, happened, why, keep or change), not a
-  retrospective. All on a yes; none when nothing was learned.
+  retrospective. All on a yes; none when nothing was learned. **Saving is deliberately sparse:** 10 notes per
+  robot and per project, 8 decisions per project, no list across projects, each file read at most once a
+  session and never loaded into Otto's own prompt; at a limit, something old leaves before anything new enters.
+  These limits are instructions in the skill, not enforced by a hook.
 - **How the crew decides follows what is known about group decisions.** Positions are given blind; each robot
   brings the fact only its craft would know; one named decider, the room advises; and when everyone agrees
   blind, a pre-mortem replaces a staged debate. `docs/doctrine.md` §5 maps each practice to the failure it

@@ -18,6 +18,23 @@ human lives outside the plugin, in plain files they can read and edit:
 | `<config>/otto-lessons/<robot>.md` | Lessons for one robot, on every project (e.g. `bitforge.md`). |
 | `./.claude/otto-lessons.md` | Lessons for this project, any robot. Only when `./.claude/` already exists. |
 
+## The budget: small on purpose
+
+Saving is the exception. A lesson is only worth keeping if it will change what a robot does next time, and
+every saved line is paid for again whenever it is read. The limits are hard, and when one is hit something
+old leaves before anything new enters:
+
+| | Limit | When it is read |
+|---|---|---|
+| Notes per robot (all projects) | 10 lines, 1,500 characters | Once per session, the first time that robot is briefed |
+| Notes per project | 10 lines, 1,500 characters | Once per session, at the first brief |
+| Decisions per project | 8 lines, one line each | Only when a huddle is about to be called |
+| Notes carried in one brief | 3 | |
+
+Nothing here is ever loaded into Otto's own prompt, nothing is read on a Desk ask, and there is no list across
+projects: a decision lives and dies with its project. Read a file once and remember it for the session; never
+re-read it per dispatch.
+
 ## A note
 
 One line each, newest first:
@@ -48,19 +65,24 @@ the new note contradicts an old one, show both and ask which stands.
 
 People learn from work in three cheap ways, and the crew does the same. Each is one offer, one yes.
 
-**Decisions are minuted.** After a huddle, offer: *"Keep that as a decision?"* On a yes, append one line to
+**A decision is minuted only if the question is likely to come back** and re-arguing it would cost real time:
+pricing, architecture, scope, a policy. A one-off call is not minuted, and Otto does not offer. When it
+qualifies, offer: *"Keep that as a decision?"* On a yes, append one line to
 `./.claude/otto-decisions.md` (only when `./.claude/` exists):
 
     2026-12-23 · free tier: no card at signup, capped usage · decided by: human · turned on: Cipherplate's cap
     answers abuse and cost · revisit if: cost per free user is measured above $1
 
 `revisit if` is the important part: it is what lets the crew *not* re-argue this next week, and know exactly
-when it should. Otto reads this file before calling a huddle. Cap 20 lines; the oldest settled ones go first.
+when it should. **Eight lines at most.** Adding a ninth means one leaves first: a line whose `revisit if` has
+come true, then one superseded by a newer decision, then the oldest. A decision older than six months is
+dropped at the next read unless the human says keep it.
 
 **The robot whose mind was changed keeps the lesson.** When a robot said "that changed my mind" (in a huddle) or
 "fair catch" (in a review), that is a lesson with evidence already attached. Offer one note for that robot,
 at 0.5: *"For Bitforge: 'moving a handler → carry its guards across' (Glitchtrap caught a dropped refund cap)."*
-One note per meeting or review at most, and none when nobody moved.
+One note per meeting or review at most, none when nobody moved, and none if a note already covers it (raise
+that note's confidence instead).
 
 **A build ends with four lines, not a retrospective.** What we expected · what happened · why they differed ·
 the one thing to keep or change. Only the last line can become a note. If nothing differed, say so and write
@@ -68,8 +90,9 @@ nothing: a lesson invented to fill the slot is noise the crew pays for on every 
 
 ## Using them
 
-When Otto briefs a robot, he reads that robot's file and the project file (two small reads, skipped when
-neither exists) and adds at most **three** matching notes with confidence 0.5 or higher to the brief:
+The first time Otto briefs a robot in a session, he reads that robot's file and the project file (skipped
+when neither exists) and remembers them. Each brief then carries at most **three** matching notes with
+confidence 0.5 or higher:
 
     Notes:
     - billing changes → run the ledger tests, not the full suite
@@ -80,7 +103,8 @@ Only notes whose `when` matches the job. Unrelated notes are noise the robot pay
 
 - **A note earns its place by being used.** One that rode in three briefs and never mattered is offered for
   removal, whatever its confidence.
-- Cap **1,500 characters per file**. Past it, say so and offer to prune: lowest confidence and oldest first, and
+- **Ten lines and 1,500 characters per file.** At the limit, a new note replaces the weakest one (lowest
+  confidence, then oldest): say which, in the same yes. Never grow the file. To prune more: lowest confidence and oldest first, and
   the human picks. Never auto-drop.
 - A note unused for 90 days is offered for removal at the next stocktake (`skill-stocktake`).
 - A note at 0.8 or higher that appears in two projects is offered for promotion to the robot's own file, and at
