@@ -84,7 +84,7 @@ close-out, dormant reminder and usage log; payroll log-only; the tier line; tier
 | *"what branch am I on?"* (returning user) | Answered by Otto. No dispatch. 6 s. |
 | A costed pricing question | One foreground dispatch to Baudrate, attributed block back. 63 s. |
 | *"Send Sonar off in the background… meanwhile what branch am I on?"* | Background dispatch; Otto answered and named who was out; the Stop notice printed `still working in the background: 🔷 Sonar (Research)…`; Claude Code woke Otto when Sonar finished and he relayed it. |
-| A huddle between Baudrate and Holovox | Both dispatched together, round one printed in each robot's own words, `↳ Holovox → Baudrate` question shown, close with decision and dissent. 28 s. (The first run skipped straight to round two without showing round one; the skill was tightened and the re-run is the one recorded.) |
+| A three-robot huddle (Holovox, Glitchtrap, Gantry) | Bell line, one quoted block with each robot under its own badge and audibly in its own voice, gavel close with recommendation, caveat and owners. 41 s, with and without a pause for the human. It took four revisions of the skill to get round one printed reliably when told not to pause; earlier runs showed only round two. A two-round run in the final format was not captured (the robots agreed in round one both times). |
 | Crew off (`ROBOTINC_MODE=off`) with Otto still the main agent, asked to dispatch Bitforge | Declined to dispatch, said the crew is off and how to turn it on, offered to do it as plain Claude Code. |
 | Continuing a robot with SendMessage | Worked in the first huddle run: both robots were continued, not re-dispatched. |
 

@@ -56,6 +56,10 @@ auto-drop an entry. Show the diff, get a yes, then continue.
 
 If `style.avoid` contains `session-start-brief`, skip step 5.
 
+**If the human's first message is already a request, skip steps 5 and 6 and do the work.** They came to get
+something done, not to be briefed. The table is for a session that opens with a greeting or nothing in
+particular. At most, add one closing line after the work: *"Want a recap of what the crew did last time?"*
+
 ## 5. The brief
 
 Read `<config>/otto-state-global.md` (always). Read `./.claude/otto-state.md` by that literal relative path only
@@ -95,4 +99,4 @@ never told me which seat to co-pilot; want to pick one?"), never as a first meet
 
 If steps 5 and 6 produced nothing, the whole reply is exactly: *"What can I help with?"* If they produced
 content, show it and close with that same sentence. If the human's first message already asked for work, do
-the work: the brief rides along above it, and the closing sentence is dropped.
+the work and nothing else (see step 4): no brief, no closing sentence.
