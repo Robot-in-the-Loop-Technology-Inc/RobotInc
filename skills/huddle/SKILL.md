@@ -14,9 +14,9 @@ its discipline says so, and says what changed its mind. No agreeing to be agreea
 **A huddle advises; one person decides.** Name the decider in the opening line: the human, or on a two-way
 door the robot that owns the call. Never a vote, never an average.
 
-**Check `.claude/otto-decisions.md` first** (if it exists). A question already decided is not reopened unless
-something changed; say what was decided and ask what is new. If one robot plainly owns the question, dispatch
-that robot and skip this.
+**First check `.claude/otto-decisions.md` and the shop notes.** Settled and nothing changed: no meeting, one
+line citing it. Partly new: meet only on the new part, with only the robots it touches. One robot plainly owns
+it: dispatch that robot instead.
 
 ## When
 
@@ -84,8 +84,6 @@ ways to print, and no third:
        Do not announce yourself. Argue from your own craft: where you stand and the one reason that
        decides it. Take a side, and bring the one fact only your craft would know. Plain sentences,
        no headings, no bullets, no bold. You have not heard the others.
-
-   Blind first, on purpose: a robot that has read a colleague's answer anchors on it.
 
 3. **Verbatim, always.** No paraphrase, no tidying a robot's phrasing into yours, no merging two voices.
 
