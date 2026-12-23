@@ -1,7 +1,7 @@
 # Hook event payloads — verified, not assumed
 
 Every fact on this page was captured byte-level from a real Claude Code session before the code that depends
-on it was written, not taken from documentation. Three events are covered because each has already shipped a
+on it was written, not taken from documentation. Three events are covered here (the payloads 24.0.0 added, `Stop`, `UserPromptSubmit`, `PostToolUse` on `Skill` and `PreToolUse` on `Bash` and `Write|Edit`, are recorded in `docs/spec-right-sized-24.0.0.md` §2) because each has already shipped a
 doc-vs-reality gap once, or was written before we had the tool to catch one: **the docs describe what SHOULD
 happen; this page describes what a real payload DOES carry.** When they disagree, this page wins, and the
 disagreement is stated plainly rather than quietly patched over.
@@ -302,14 +302,14 @@ falls through to whatever its "no content" default is — `hooks/otto-state.mjs`
 
 ## Who reads this page
 
-`hooks/otto-state.mjs` is the only file that depends on the facts above — now on BOTH events (`PostToolUse`
+`hooks/otto-state.mjs` was the first file to depend on the facts above (`otto-shift.mjs`, `otto-payroll.mjs`, `otto-floors.mjs` and `otto-notes.mjs` now do too) — now on BOTH events (`PostToolUse`
 for the foreground/`async_launched` split, `SubagentStop` for the background recovery path); its own header
 comment cross-references this page rather than repeating either payload shape. If a future Claude Code version
 changes any of these fields, re-run the same kind of throwaway capture that produced this page — do not
 patch the hook script from memory or from updated docs alone.
 
-`hooks/otto-payroll.mjs` (not yet built — gated on the spec at `docs/spec-payroll-rule-22.14.0.md`, v22.14.0)
-will be the first file to depend on the `PreToolUse` section above. Its build should re-run a **live** capture
+`hooks/otto-payroll.mjs` (shipped in 22.14.0; log-only since 24.0.0)
+was the first file to depend on the `PreToolUse` section above. Its build should re-run a **live** capture
 before shipping, not build on the source-extracted evidence alone — this page says exactly where that
 evidence is source-only rather than live-confirmed, and claim 3 (does the model receive the deny reason) is
 load-bearing enough to be worth the extra half hour.

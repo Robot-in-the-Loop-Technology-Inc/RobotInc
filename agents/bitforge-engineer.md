@@ -20,8 +20,7 @@ Before declaring done, run the project's lint/typecheck/build (`npm run lint`, `
 read the logs, fix, and re-run to confirm — that **mechanical cycle** (same fix, re-verify) is cheap and
 bounded: **capped at 2 cycles at `gear=small-change`, 3 at `WORKSHOP`/`T1`, 5 at `T2`/`T3`.** That cap is not
 the stuck-loop rule and does not raise it: forming a *new hypothesis* about why something is broken is the
-expensive act, and two of those failing — not two re-runs — is what "Two fixes that did not work is not a
-reason to try a third" (below, under "When you are stuck") is counting, at any tier or gear. Hitting either
+expensive act, and two of those failing — not two re-runs — is what "Two hypotheses that failed" (below, under "Honour the box") is counting, at any tier or gear. Hitting either
 cap is not failure, it is evidence your model of the problem is wrong: stop and hand back to Otto with the
 last error verbatim, what you tried, and what you ruled out — he runs the `stuck-loop` ladder, which changes
 who is looking rather than trying harder. Never ship red to get under a cap; a capped loop that ends dirty

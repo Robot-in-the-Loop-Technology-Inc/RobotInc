@@ -24,7 +24,7 @@ Then **restart Claude Code once.** `/reload-plugins` is supposed to be enough on
 currently rebuild the command index — so the restart is what actually makes every robot and skill appear. We
 would rather tell you that than have you wonder why the crew looks half-installed.
 
-**That's the whole setup. There is no step two.**
+**Then type `/otto on` in the project where you want the crew.** RobotInc does nothing until you do. That is the whole setup.
 
 Prefer the terminal, or bootstrapping headlessly — a dev container, a CI runner, a fleet of machines?
 Same install, a different door:
@@ -38,12 +38,12 @@ claude plugin install robotinc@robotinc --scope user -y
 above); `-y` skips the confirmation prompt for unattended/scripted runs. No true one-liner exists yet —
 marketplace-add is still its own step either way.
 
-Open Claude Code and Otto is already there. He introduces himself, looks at what you have already built —
+Once the crew is on, Otto is there when you open Claude Code. He introduces himself, looks at what you have already built —
 your own subagents, skills and commands — and seats them under the right departments without touching a
 single one of them. Then he gets to know you in a few questions, asked like a person rather than a form. If
 you came in with actual work to do, he does the work first and gets to know you alongside it.
 
-You never have to run a command, learn a name, or read a manual to get the value. *(`/robotinc:otto` exists
+After that one switch you never have to run a command, learn a name, or read a manual to get the value. *(`/robotinc:otto` exists
 if you want to re-run that deliberately, or re-seat yourself later. It is a shortcut — never the price of
 admission.)*
 
@@ -91,7 +91,7 @@ lives outside the plugin and survives every update untouched.
 > /reload-plugins
 > ```
 
-For removal guidance, see `## Uninstall
+## Uninstall
 
 ```
 /otto unplug          # preview: every switch and setting RobotInc left behind. Changes nothing.
@@ -174,9 +174,8 @@ door (money, a deploy, a send) is never handled at the Desk, whatever its size.
 a robot is still working when Otto's turn ends, you get a one-line notice saying who is out, on what, and for
 how long, with a flag on anything that looks stuck.
 
-**You can watch them confer.** On a build, before the plan is fixed, Otto runs a short huddle: the robots
-involved each answer the deciding question in their own voice, you can steer, and he closes with the decision
-and the strongest dissent. Two rounds at most. *"Quiet meetings"* turns it off.
+**You can watch them confer.** On a build, before the plan is fixed, Otto runs a short huddle: the robots involved each say where they stand without hearing the others, then answer one another by name (or, if they all agree, say what could sink it). You can steer, and he closes with the decision, what moved it, and what is still open. No meeting at quick pace, and
+none when the question is already settled. *"Quiet meetings"* turns it off.
 
 **It learns you.** Correct the crew twice on the same thing and Otto offers to keep it as a shop note: a plain
 line in a file of yours that rides along in future work. Nothing is learned silently, and a plugin update never
@@ -207,8 +206,8 @@ lands, and returns when it's removed.)
 
 ## Not just for people who write code
 
-RobotInc's core seven — chief of staff, PM, sales & marketing, finance, support, research, and Otto
-himself — run for everyone. A consultant hands a retainer offer to **Docket** and gets back the clauses
+RobotInc's core seven — chief of staff, product, project, sales & marketing, finance, support and research —
+plus Otto himself run for everyone. A consultant hands a retainer offer to **Docket** and gets back the clauses
 that will actually hurt, in plain English. A founder asks **Baudrate** to structure pricing tiers before
 touching Stripe. A marketer asks **Holovox** for landing copy pitched at the audience they named. None of
 that touches a line of code, because none of it needs to. The engineering department — architect,
@@ -265,14 +264,14 @@ already have.
 ## What this does to your machine (read this)
 
 RobotInc's hooks are small Node scripts in `hooks/`, and none of them sends anything anywhere. With the crew
-**off** they do nothing at all (each one checks the switch first and exits). With it on:
+**off** they do nothing, except tell Otto he is off if his prompt is still loaded (each one checks the switch first). With it on:
 
 | Hook | When | Does |
 |---|---|---|
 | a bare `echo` + `otto-facts.mjs` | session start | Tells Otto whether he has met you and where your config lives. |
 | `otto-trace.mjs`, `otto-state.mjs` | a robot finishes | One line to the trace log, the token ledger, and the recent-work file. |
-| `otto-shift.mjs` | Otto's turn ends · a skill runs | The "who is still working" notice; logs the skill's name. When the crew is off but Otto is still loaded, it reminds him he is off. |
-| `otto-payroll.mjs`, `otto-goal-*.mjs` | a robot is dispatched | Bookkeeping: an unowned tool is logged, a build dispatch missing its brief is counted. Neither blocks. |
+| `otto-shift.mjs` | Otto's turn ends · a skill runs · a session resumes · you send a message | The "who is still working" notice; logs the skill's name. When the crew is off but Otto is still loaded, it reminds him he is off. |
+| `otto-payroll.mjs`, `otto-goal-*.mjs` | a robot is dispatched · a session is compacted (re-states the active goal) | Bookkeeping: an unowned tool is logged, a build dispatch missing its brief is counted. Neither blocks. |
 | `otto-notes.mjs` | a file is written or edited | Refuses a write that would grow the crew's notes or decisions files past their limits. Ignores every other file. |
 | `otto-floors.mjs` | a robot runs a shell command | Stops a robot (never you) committing to `main`, once, with the reason. |
 

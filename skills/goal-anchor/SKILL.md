@@ -7,8 +7,9 @@ model: inherit
 > **Home robot:** 🧰 Otto (Foreman). A robot only knows what its brief tells it, and Otto's memory of the ask
 > erodes across a long session. The goal lives in a file so it cannot drift.
 
-**Fires at feature and build only.** Pinning a goal on a one-line question is the over-building that ends the
-relationship.
+**Fires at feature and build only, and never at quick pace:** a quick Team job gets no goal file, and a quick
+Company job gets the goal confirmed in one line and nothing pinned. Pinning a goal on a one-line question is
+the over-building that ends the relationship.
 
 ## 1. Capture and confirm (before the first dispatch)
 

@@ -41,11 +41,10 @@
 // Net: exactly ONE state write per item, on every path. State lines land in:
 //   - `<config>/otto-state-global.md`  — cross-project, tagged `[project]`
 //   - `<cwd>/.claude/otto-state.md`    — this project only, untagged
-// This is a DETERMINISTIC BACKSTOP for the same file agents/otto-foreman.md's
-// "Announcing a handoff" section already tells Otto to write by hand at relay
-// time — that prompt-driven write measured 0/15 in the v22.7.0 round (see
-// TASKS.md). Same grammar, same upsert key on both paths, so a successful
-// hand-write and this hook's write collapse into one line rather than two.
+// Since v24.0.0 this hook is the SOLE WRITER of both files: Otto's prompt no
+// longer tells him to write state by hand (that prompt-driven write measured
+// 0/15 in the v22.7.0 round). The upsert key is unchanged, so a line written
+// by an older version still collapses with this hook's write.
 //
 // SILENT BY DESIGN: no stdout, ever — same footing as hooks/otto-trace.mjs.
 // FAIL-SILENT BY DESIGN: any error (bad JSON, no node at hook-spawn time,
@@ -133,10 +132,9 @@ const CAP = 8;
 const LOCK_RETRY_ATTEMPTS = 10;
 const LOCK_RETRY_DELAY_MS = 50;
 
-const LOCAL_HEADER = `<!-- otto-state.md -- recent work, newest first, active among it. Upserted by Otto at relay
-     time (see agents/otto-foreman.md, "Announcing a handoff"), and mechanically backstopped by
+const LOCAL_HEADER = `<!-- otto-state.md -- recent work, newest first, active among it. Written by
      hooks/otto-state.mjs at Task completion -- SubagentStop for background, PostToolUse for foreground --
-     same grammar, same upsert key. The hook does not replace Otto's own composition; it welds it. There is no clear
+     one grammar, one upsert key. Otto does not write this file by hand. There is no clear
      path: every relay is an upsert, unconditionally, and cleanup is cap-8 RECENCY eviction only -- the 9th distinct item displaces the
      oldest, never a content-based judgment (an earlier design tried to detect "done/shipped/merged/abandoned"
      wording and clear those lines; two rounds of testing found it fails in opposite directions on realistic

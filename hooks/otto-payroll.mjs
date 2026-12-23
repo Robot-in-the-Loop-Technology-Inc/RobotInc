@@ -37,8 +37,8 @@
 //
 // SILENT ON ALLOW: an allowed dispatch (on payroll, second attempt, or any
 // fail-open path) prints NOTHING and exits 0 — a hook with no opinion, which
-// falls through to normal permission flow. Only a first-sighting unowned
-// dispatch prints a `permissionDecision: "deny"` block.
+// falls through to normal permission flow. Since v24.0.0 an unowned
+// dispatch is logged and allowed too: this hook never prints a deny.
 
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -287,8 +287,8 @@ export function evaluate(payload, opts = {}) {
     // Branch 2 — on the payroll. Silent allow, zero writes.
     if (onPayroll(type, opts)) return { decision: 'allow', branch: 'on-payroll' };
 
-    // Unowned. Branch 3 (first this session) denies + logs the sighting;
-    // branch 4 (second+) allows — the escape hatch.
+    // Unowned. Since v24.0.0: log the first sighting this session and allow;
+    // later sightings allow silently. Nothing here denies.
     const env = opts.env || process.env;
     const home = opts.home || homedir();
     const configDir = opts.configDir || configDirOf(env, home);

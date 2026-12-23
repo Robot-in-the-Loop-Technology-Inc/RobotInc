@@ -95,6 +95,8 @@ function resolveBySubagentType(subagentType) {
 }
 
 // ------------------------------------------------------- trace.log gap fix
+// LEGACY-LINE HANDLING: otto-trace.mjs has since been fixed (it strips the
+// prefix), so this only repairs lines written by older versions. Original note:
 // CONFIRMED on this machine: otto-trace.mjs looks up ROBOTS[agentType] using
 // the RAW, still-prefixed subagent_type ("robotinc:cathode-design"), which
 // never matches its own un-prefixed map keys. Every crew line it writes for

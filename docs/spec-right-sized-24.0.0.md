@@ -48,7 +48,7 @@ Consequences elsewhere:
 - `hooks/otto-payroll.mjs` no longer denies an unowned (harness) agent on first sighting; it logs the sighting
   and allows. The deny cost a round trip on exactly the asks the Desk lane exists to speed up, and its own
   second-attempt escape hatch meant it never stopped anything.
-- Flow mode is folded into "sticky iteration" in the lane rules. It was never a hook.
+- Flow mode was never a hook. It became "sticky iteration" in the first draft of the lane rules, and both are now replaced by pace (§8a).
 - The goal anchor and spend footer fire on Team and Company only, as before (they were gear-gated already).
 
 ## 4. Completion contract
@@ -116,7 +116,7 @@ merged with `modelTiers` from the profile if present. Skills that run inside the
 |---|---|---|
 | `agents/otto-foreman.md` (loaded every session) | 68,223 | ~19,500 |
 | A typical robot (loaded per dispatch) | ~16,000 | ~5,300 |
-| Largest robots (Switchboard, Baudrate) | ~21,400 | ~10,500 |
+| Largest robots (Switchboard, Baudrate) | ~21,400 | ~10,900 |
 
 Ratchets in `scripts/validate.mjs`: Otto ≤ 20,000; any robot ≤ 11,000; any skill ≤ 8,000, except `roll-call`
 (21,000) and `hiring-round` (18,500), which were tuned by live measurement and were not split in this release.

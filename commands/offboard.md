@@ -15,7 +15,7 @@ it, and remove only what you say yes to. It ends by printing the exact command t
 Ask, in plain language, before running anything below:
 
 - **"I just want to work without the robots."** → This is not an uninstall. Run `/otto off` (this project) or
-  `/otto off --global` (everywhere). The crew is off by default since 23.0.0; this only matters if it was
+  `/otto off --all` (everywhere). The crew is off by default since 23.0.0; this only matters if it was
   switched on. Stop here.
 
 - **"Just pause it — I might come back."** → Print `/plugin disable robotinc@robotinc` and explain plainly:

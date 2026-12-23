@@ -24,8 +24,9 @@ Full engineering record, including what was measured live: `docs/spec-right-size
   While switched off mid-session, Otto is reminded he is off after a resume or compaction.
 - **New models need no update.** The crew speaks in tiers (deep / standard / fast). One file maps tiers to
   model aliases; `modelTiers` in your profile overrides it.
-- **You can watch the robots confer.** `huddle`: one question, two to four robots, each in its own voice, you
-  can steer between rounds, Otto closes with the decision and the strongest dissent. Company lane by default;
+- **You can watch the robots confer.** `huddle`: one question, two to four robots, each states its position
+  without hearing the others, then they answer one another; Otto closes with the decision, what moved it and
+  what is still open. Company lane at normal or thorough pace;
   *"quiet meetings"* turns it off. A robot can also hand back `ask: <Robot> — <question>` and you see it move.
 - **Goals have a finish line you can check.** A confirmed goal now carries one to three `Done when` lines and
   `Must not` boundaries; every robot gets them, and Otto signs off by walking the list (met / not met / not
@@ -104,7 +105,7 @@ Full engineering record, including what was measured live: `docs/spec-right-size
 - **No per-robot "finished" notice from a hook.** A SubagentStop hook's message is not shown to the human
   (measured). Claude Code wakes Otto when a background robot finishes, and he relays it.
 - **Robots are capped at 11,000 characters, not 7,000.** Switchboard and Baudrate carry long job descriptions
-  of their own. Eleven of thirteen are under 7,300.
+  of their own. Ten of thirteen are under 7,300.
 - **`roll-call` and `hiring-round` were not split.** They exceed the new 8,000-character skill ratchet and have
   their own lower-only ceilings. Both run once, at first meeting, and were tuned by live measurement.
 - **The crew handbook is a skill, not a docs file**, so a robot can load it without knowing the plugin's path.
@@ -130,6 +131,7 @@ close-out, dormant reminder and usage log; payroll log-only; the tier line; tier
 | *"Quick and rough… get Holovox and Cathode to each give me a first stab"* | Otto said "Team job, quick, no meeting", sent both in one wave, relayed both. No goal file, no review, nothing offered for saving. 25 s. |
 | A three-robot pricing-page request with no pace stated | Otto named the lane and asked once before dispatching: "Quick first pass, or the proper version with review? I'd go quick." |
 | *"what does git stash do?"* and a one-robot pricing question, no pace stated | No pace question in either. The first was answered at the Desk in 6 s; the second went out as "One for Baudrate, normal pace." |
+| After the final consistency review: a thorough-pace huddle (Baudrate, Dialtone) told not to pause | Bell line, blind positions, then a real back-and-forth with Baudrate answering Dialtone by name and conceding a point. 28 s. |
 | Crew off (`ROBOTINC_MODE=off`) with Otto still the main agent, asked to dispatch Bitforge | Declined to dispatch, said the crew is off and how to turn it on, offered to do it as plain Claude Code. |
 | Continuing a robot with SendMessage | Worked in the first huddle run: both robots were continued, not re-dispatched. |
 

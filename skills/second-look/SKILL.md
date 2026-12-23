@@ -41,7 +41,7 @@ finding ("five handlers swallow the error", not five findings).
 
 | Tier | Depth |
 |---|---|
-| `WORKSHOP` | No review. Say so if asked for one, and offer `T1`. |
+| `WORKSHOP` | No review, unless the pace calls for one (a quick Company build's single look at the end; thorough pace): then review as `T1`. |
 | `T1` | The change itself, one pass. Blockers only. |
 | `T2` | The change, its callers and its tests. Blockers and concerns. Do the tests actually check the behaviour that changed, or only that nothing throws? |
 | `T3` | Everything in `T2`, against every `Done when` and `Must not` line, one by one. Then the double-check (section 6). |
@@ -80,7 +80,7 @@ is now checked), or **not taking it, because** (the guard that already handles i
 look at a push-back: withdrawn, or it stands. A blocker that stands after that goes to the human as a fork,
 with both sides quoted. Nobody wins by repeating themselves.
 
-## 6. The double-check (Otto runs this; `T3` and one-way doors only)
+## 6. The double-check (Otto runs this; `T3`, one-way doors, and a Company build at thorough pace)
 
 For work that ships to strangers through a door that does not reopen, one reviewer is not enough: two reviewers
 who cannot see each other catch what either alone would wave through.

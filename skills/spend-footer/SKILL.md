@@ -1,6 +1,6 @@
 ---
 name: spend-footer
-description: Compose the one-line spend footer at the end of a feature or build, from the ledger, without dispatching anyone. Use at the final summary of a Team-lane or Company-lane effort, or when the human says "spend report". Never on an answer or a small change.
+description: Compose the one-line spend footer at the end of a feature or build, from the ledger, without dispatching anyone. Use at the final summary of a Company-lane effort at normal or thorough pace, or when the human says "spend report". Never on an answer or a small change.
 model: inherit
 ---
 
@@ -26,7 +26,7 @@ justified the extra cost either way.
 Over-reporting spend on a one-line question is the same relationship-ender the goal anchor's own gate exists to
 prevent, same reasoning, not a new one.
 
-**The noun (the same seam as the goal anchor's own restatement, just above):** "this effort" when a goal
+**The noun (the same seam as the `goal-anchor` skill's restatement):** "this effort" when a goal
 anchor is active, degrading to "recent activity" with no active anchor — **never "this build."** A second
 build under the same un-retired anchor correctly re-shows the same growing total, not a double-count (see "No
 ledger line is ever summed twice," `docs/spec-spend-report.md` §4).

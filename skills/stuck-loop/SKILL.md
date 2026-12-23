@@ -19,7 +19,7 @@ something they understand.
 ## The trigger — and it must be evidence, not vibes
 
 Escalate on **observed thrash**, never on a topic that merely *sounds* hard. A hard question answered correctly
-on the first pass gets one robot and nothing more — Scale still governs.
+on the first pass gets one robot and nothing more — the lane still governs.
 
 Any one of these is the trigger:
 
@@ -111,7 +111,7 @@ the human pays for the same three hours twice.
 
 ## What this does *not* license
 
-- **It does not repeal Scale.** Escalation is triggered by *evidence of thrash*, never by a topic that sounds
+- **It does not repeal the lane.** Escalation is triggered by *evidence of thrash*, never by a topic that sounds
   important. Do not convene the floor for a question that has not failed yet.
 - **It does not repeal Tempo.** A stuck problem behind a one-way door is *still* behind a one-way door.
   Frustration — theirs or yours — **never unlocks a deploy.** The pressure to "just push it and see" is exactly

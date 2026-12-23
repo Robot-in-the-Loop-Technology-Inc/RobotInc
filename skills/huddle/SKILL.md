@@ -20,8 +20,8 @@ it: dispatch that robot instead.
 
 ## When
 
-- **Company lane:** one huddle before the build starts, on the question the plan turns on.
-- **Team lane:** when the human asks, or two departments will pull against each other.
+- **Company lane:** one huddle before the plan is fixed, on the question it turns on. None at quick pace.
+- **Team lane:** when the human asks, two departments pull apart, or the pace is thorough. None at quick.
 - **Never** below the Team lane, and never when `style.avoid` contains `meetings` ("quiet meetings").
 
 ## What it looks like
@@ -79,7 +79,7 @@ ways to print, and no third:
    robot (`gear=answer`, `tier=WORKSHOP`, the fast or standard model tier). Each brief carries the question, the
    facts, and this:
 
-       Huddle. You are speaking in a meeting, not writing a report. Under 70 words, in character: your
+       Huddle. You are speaking in a meeting, not writing a report. Under 80 words, in character: your
        voice line is how you talk here, and someone reading without your name should know it is you.
        Do not announce yourself. Argue from your own craft: where you stand and the one reason that
        decides it. Take a side, and bring the one fact only your craft would know. Plain sentences,
@@ -93,7 +93,7 @@ ways to print, and no third:
 
 5. **The back-and-forth.**
    Continue the same robots with SendMessage where the tool is available (each keeps its context; otherwise
-   re-dispatch with the first-round lines included). Each gets everyone's position and this:
+   re-dispatch with the positions included). Each gets everyone's position and this:
 
        You have now heard the room. Reply to ONE colleague, by name, under 50 words, in character. Look
        at their point through your own craft: what does it miss, what does it get right that you had
@@ -102,7 +102,7 @@ ways to print, and no third:
 
    Print it as a second block with `→` headers. If two robots are still genuinely apart on something that
    matters, those two (only) get one more line each, under 30 words. **That is the hard cap.** Whatever is
-   still apart after it is a fork for the human, not a fourth round.
+   still apart after it is a fork for the human, not another exchange.
 
    **If everyone agreed blind, do not stage a debate. Run a pre-mortem instead:** each robot, one sentence,
    under 30 words: *"It is 90 days on and this decision failed. From your craft, the most likely reason."*

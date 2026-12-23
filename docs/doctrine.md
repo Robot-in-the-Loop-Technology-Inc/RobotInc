@@ -480,7 +480,7 @@ So Scale became four **lanes**, and the bottom one is new:
 | **Desk** | Otto does it himself, at plain Claude Code speed. Lookups, quick questions, small reversible edits. |
 | **One robot** | One owner, one dispatch, one line back. |
 | **Team** | Two to four owners, one wave. |
-| **Company** | The whole floor, with a goal anchor and a huddle. |
+| **Company** | The whole floor, with a goal anchor and a huddle (how much of each is set by pace, below). |
 
 What decides Desk versus a robot is not "does this match a robot's function" (everything does) but **would the
 owner's answer be meaningfully better or safer?** Money, legal wording, security, architecture others build on,
@@ -524,10 +524,12 @@ wants a new top model before we ship a release sets `modelTiers` in their own pr
 
 "Robots never call each other" stands — Otto mediates every exchange, which is what keeps one voice from
 paraphrasing another. What changed is that the exchange is now **visible and steerable**. A `huddle` puts one
-question to two to four robots at once; each answers in its own words in under 100 words, seeing only the
-question (never another robot's answer: they anchor on it); the human can redirect before a second round; Otto
-closes with the decision **and the strongest dissent, unsoftened**. Two rounds is the cap. It runs in the
-Company lane, and in the Team lane only on request or when two departments will pull against each other. The
+question to two to four robots at once; each first states its position in under 80 words, seeing only the
+question (never another robot's answer: they anchor on it); then each is shown the room and answers one
+colleague by name, or, when everyone agreed, says what could sink it; the human can redirect in between; Otto
+closes with the decision, what moved it, **and what is still open, unsoftened**. One exchange is the cap. When
+it runs is set by pace (below): the Company lane at normal or thorough, the Team lane on request, on a real
+conflict, or at thorough; never at quick, and never when the decision is already minuted. The
 bar it has to clear is the human's own: the conversation is worth its tokens only when the answers could differ.
 
 ### Shop notes — what the crew learns survives the update (24.0.0)
@@ -588,7 +590,7 @@ attributions as pointers, not as verified references.
 | Cathode offers **several directions before refining one** | Polishing the first idea; critique that is about taste | Parallel prototyping (Dow and colleagues, 2010); diverge-then-converge in the Double Diamond |
 | Gantry estimates **from past work, not from the parts** | Plans built from the inside run late | Reference-class forecasting (Kahneman & Lovallo; Flyvbjerg) |
 
-Two limits kept on purpose. A meeting is capped (four robots, two short rounds) because the value of another
+Two limits kept on purpose. A meeting is capped (four robots, positions and one exchange) because the value of another
 voice falls fast and its cost does not. And lessons are written only on a yes and only when someone's mind
 actually changed, because a note nobody needed is paid for in every brief it rides in.
 

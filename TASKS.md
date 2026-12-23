@@ -15,7 +15,7 @@
 ## Open — needs a real session, in this order
 
 - [ ] **Run a real build in the Company lane** and read the result: goal anchor fires, one huddle, waves relayed as they land, spend footer at the end.
-- [ ] **Measure the prompts.** After a week of normal use, `node scripts/audit-ledger.mjs`: compare median tokens and duration per dispatch against the 23.x baseline (WORKSHOP median 138K tokens, 6.3 min). If quality dropped anywhere, the fix is a shop note or a line back in that robot's file, not the whole block.
+- [ ] **Measure the prompts.** After a week of normal use, `node scripts/audit-ledger-durations.mjs`: compare median tokens and duration per dispatch against the 23.x baseline (WORKSHOP median 138K tokens, 6.3 min). If quality dropped anywhere, the fix is a shop note or a line back in that robot's file, not the whole block.
 - [ ] **Run one piece of work at the thorough pace** and check it is worth the extra time: meeting before the plan, review on everything, four-line look back.
 - [ ] **Say yes to a minuted decision and a shop note in a real session,** then confirm a later session uses them and that the ninth decision replaces rather than adds.
 - [ ] **Watch the Desk lane for over-reach.** If Otto answers something at the Desk that should have gone to an owner (money, legal, security), tighten the "It needs a robot when" list in his prompt.
@@ -30,7 +30,11 @@
 - [ ] `/otto status`: compare installed version with the latest release.
 - [ ] Viewer: show huddles and the "still out" list live.
 
-## Carried from 22.15.0 (still open)
+## Carried from 22.15.0 (history)
+
+> Kept as the record of the 22.15.0 branch. "Flow mode" was prompt text, never a hook, and was replaced by
+> pace in 24.0.0; the 67,500-character ceiling is now 20,000. Only the floor 1a live red-proof, floor 2 and the
+> browser-reader gap below are still open.
 
 ### Floor 1a live red-proof (in flight with Glitchtrap)
 

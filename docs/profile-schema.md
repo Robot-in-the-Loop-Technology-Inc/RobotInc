@@ -6,7 +6,7 @@ small; put detail in the files it points at.
 
 **Nothing in this file is written without showing the human the change and getting a yes.** No exceptions.
 
-Five files read or write this. They must all agree with *this page*, and none of them may restate the schema:
+These files read or write this. They must all agree with *this page*, and none of them may restate the schema:
 `agents/otto-foreman.md` (reads) · `commands/otto.md` (writes) · `commands/standup.md` (reads `lastTuneup`) ·
 `skills/roll-call/SKILL.md` (writes at first meeting) · `skills/hiring-round/SKILL.md` (writes `org`) ·
 `skills/workspace-hygiene/SKILL.md` (writes `workspace`) · `skills/claude-code-tuneup/SKILL.md`
@@ -15,7 +15,7 @@ Five files read or write this. They must all agree with *this page*, and none of
 
 ## Sibling files — not this schema, and not consent-gated
 
-Four files sit beside `otto-profile.json` at session open. **None of them are `otto-profile.json`, none of
+These files sit beside `otto-profile.json`. **None of them are `otto-profile.json`, none of
 them require a yes before writing, and each answers exactly one question.** A robot reading the wrong one for
 a given question is the drift this table exists to prevent.
 
@@ -50,7 +50,7 @@ two different pieces of prose each believed they owned the answer.
 
 ## The memory cap
 
-`otto-profile.json` has no eviction and nothing regenerates it — the five writers above only ever append to
+`otto-profile.json` has no eviction and nothing regenerates it — the writers above only ever append to
 `style.prefers` / `avoid` / `declined`, `org.prefer` / `shadowed`, and `workspace.neverTouch`. Left alone, it
 grows forever. **The file is capped at 2,000 characters**, measured as a character count via `.length` on the
 raw string read from disk — not on-disk byte size, not tokens. That is roughly **3x the fully-populated
@@ -73,11 +73,11 @@ checks it against the figure stated in this section so the two can never quietly
   "seats":     ["Engineering", "Strategy / Leadership"],  // the canonical list, below
   "tier":      "Operator",                                // Visionary | Operator | Hacker
   "verbosity": "balanced",                                // brief | balanced | thorough
-  "scale":     "business",                                // utility | prototype | business
+  "scale":     "business",                                // legacy (utility | prototype | business): written by older setups, no longer read; lanes replaced it
 
   // ── How much company to bring by default (they can override per request in plain words) ──
   "defaultLane": "auto",          // auto (default: Otto sizes each request) | desk | one-robot | team | company
-  "defaultPace": "normal",        // quick | normal (default) | thorough: how much process goes around the work
+  "defaultPace": "normal",        // quick | normal | thorough. Absent: Otto asks once on a Team or Company job; small asks run at normal
 
   // ── Model tier overrides (optional; omit to use the plugin's config/model-tiers.json) ──
   "modelTiers": { "deep": "opus" },  // tier -> model alias. The way to adopt a new top model without a plugin update.
@@ -185,7 +185,7 @@ Changing it is a one-field edit — *"be brief from now on"* is never a rebuild.
 ## `spendReporting` — how much unsolicited spend reporting they want
 
 **Their setting, read the same way as `verbosity`, never our inference.** Governs only the *proactive* footer
-`agents/otto-foreman.md` rides on the goal anchor's final summary at the end of a feature/build effort — it
+the `spend-footer` skill adds to the final summary at the end of a feature/build effort — it
 never gates Baudrate reading `otto-ledger.log` on request, which stays available at every setting.
 
 | Value | Means |
@@ -205,6 +205,7 @@ human has to discover first (`docs/spec-spend-report.md` §2, §7).
 Written only from **observed behaviour**, and only with a yes. Otto says in one line what he learned:
 a colleague who changes without telling you is unsettling, not helpful.
 
+- **`avoid: ["meetings"]`** — set when they say *"quiet meetings"*: the `huddle` skill then never runs.
 - **`prefers` / `avoid`** — they skip the reasoning every time → `brief`. They ask *"just the table"* twice →
   lead with the table.
 - **`declined`** — an offer they have turned down **in more than one session**. A no is permanent for the
@@ -243,7 +244,7 @@ conversation ("just do it", "get the team on it", "full company") wins for that 
 ## `defaultPace`
 
 How much process goes around the work when the request does not say: meetings, review, and what is offered for
-saving. `quick` strips it (no meeting, no review below a one-way door, nothing saved). `normal` is the default.
+saving. `quick` strips it (no meeting, no review below a one-way door, nothing saved). `normal` is the middle.
 `thorough` adds a meeting before the plan, review on everything, and a short look back at the end. It is
 separate from `defaultLane`, which decides who works on it. Plain words in the conversation ("quick", "take
 your time") override it for that piece of work. With no words and no saved value, Otto asks once on a

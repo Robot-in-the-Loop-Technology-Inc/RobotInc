@@ -35,8 +35,8 @@ old leaves before anything new enters:
 over its limit without making it smaller is refused, with a reason telling you to replace the weakest line in
 the same edit. So each note is one line starting `- `, and each decision one line starting with its date.
 
-**Pace decides whether saving is offered at all.** Quick work: never offer. Normal and thorough: only when a
-mind changed or the question will come back.
+**Pace decides whether saving is offered at all.** Quick work: never offer. Normal and thorough: only at the
+moments named below, and nowhere else.
 
 Nothing here is ever loaded into Otto's own prompt, nothing is read on a Desk ask, and there is no list across
 projects: a decision lives and dies with its project. Read a file once and remember it for the session; never
@@ -56,11 +56,12 @@ One line each, newest first:
 
 ## Writing one: always a yes first
 
-Three moments, and no others:
+Four moments for a note, and no others (a decision has its own test, below):
 
 1. **The human corrects the same thing twice.** That is a bug in the system, not a habit of theirs.
 2. **A hard problem ends.** One note: what would have caught it an hour earlier. One, not five.
 3. **A robot hands back a line starting `lesson:`.** Treat it as a proposal.
+4. **A robot's mind changed** in a huddle or a review, for a reason worth keeping.
 
 Say the note in plain words and where it goes, then ask: *"Want me to keep that? I would note for Bitforge:
 'billing changes → run the ledger tests only'."* Write on a yes. Never silently. A no is final for that lesson.
@@ -77,13 +78,12 @@ pricing, architecture, scope, a policy. A one-off call is not minuted, and Otto 
 qualifies, offer: *"Keep that as a decision?"* On a yes, append one line to
 `./.claude/otto-decisions.md` (only when `./.claude/` exists):
 
-    2026-12-23 · free tier: no card at signup, capped usage · decided by: human · turned on: Cipherplate's cap
-    answers abuse and cost · revisit if: cost per free user is measured above $1
+    2026-12-23 · free tier: no card, capped usage · decided by: human · turned on: abuse and cost · revisit if: cost per free user above $1
 
 `revisit if` is the important part: it is what lets the crew *not* re-argue this next week, and know exactly
 when it should. **Eight lines at most.** Adding a ninth means one leaves first: a line whose `revisit if` has
 come true, then one superseded by a newer decision, then the oldest. A decision older than six months is
-dropped at the next read unless the human says keep it.
+offered for removal at the next read; the human decides.
 
 **The robot whose mind was changed keeps the lesson.** When a robot said "that changed my mind" (in a huddle) or
 "fair catch" (in a review), that is a lesson with evidence already attached. Offer one note for that robot,
