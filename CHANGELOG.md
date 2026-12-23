@@ -40,6 +40,15 @@ Full engineering record, including what was measured live: `docs/spec-right-size
   hold a view honestly: disagree when their craft says so, never agree to be agreeable. The close names what
   moved the room and what is still open. A review is shown the same way: reviewer to maker, maker answers
   "fixed" or "not taking it, because".
+- **The crew learns from its own meetings and reviews.** A huddle's decision can be minuted with a "revisit
+  if" line (`.claude/otto-decisions.md`), which Otto reads before calling another huddle so a settled question
+  is not re-argued. A robot whose mind was changed, in a meeting or a review, is offered one shop note with the
+  evidence attached. A build ends with four lines (expected, happened, why, keep or change), not a
+  retrospective. All on a yes; none when nothing was learned.
+- **How the crew decides follows what is known about group decisions.** Positions are given blind; each robot
+  brings the fact only its craft would know; one named decider, the room advises; and when everyone agrees
+  blind, a pre-mortem replaces a staged debate. `docs/doctrine.md` §5 maps each practice to the failure it
+  prevents and where the idea comes from (cited from memory, not re-verified).
 - **38 existing skills were strengthened** with specific practices drawn from a review of the ECC repository,
   rewritten in our own words, each as a short "Field rules" section. Examples: `debug-harness` captures the
   failure and checks the environment before spending a hypothesis; `release-checklist` requires that the
@@ -104,12 +113,12 @@ close-out, dormant reminder and usage log; payroll log-only; the tier line; tier
 | *"what branch am I on?"* (returning user) | Answered by Otto. No dispatch. 6 s. |
 | A costed pricing question | One foreground dispatch to Baudrate, attributed block back. 63 s. |
 | *"Send Sonar off in the background… meanwhile what branch am I on?"* | Background dispatch; Otto answered and named who was out; the Stop notice printed `still working in the background: 🔷 Sonar (Research)…`; Claude Code woke Otto when Sonar finished and he relayed it. |
-| A three-robot huddle (Holovox, Glitchtrap, Gantry) | Bell line, one quoted block with each robot under its own badge and audibly in its own voice, gavel close with recommendation, caveat and owners. 41 s, with and without a pause for the human. It took four revisions of the skill to get round one printed reliably when told not to pause; earlier runs showed only round two. Final format (two parts, printed whole when not pausing): a dark-mode question to Cathode, Bitforge and Dialtone produced the full meeting in order; Dialtone and Bitforge both changed position on Cathode's point and said so. 44 s plus two short wake-ups. Getting the opening block to print reliably when told not to pause took several revisions; the fix that held was printing the whole meeting once at the end. That final form has been run once. |
+| A three-robot huddle (Holovox, Glitchtrap, Gantry) | Bell line, one quoted block with each robot under its own badge and audibly in its own voice, gavel close with recommendation, caveat and owners. 41 s, with and without a pause for the human. It took four revisions of the skill to get round one printed reliably when told not to pause; earlier runs showed only round two. Final format (two parts, printed whole when not pausing): a dark-mode question to Cathode, Bitforge and Dialtone produced the full meeting in order; Dialtone and Bitforge both changed position on Cathode's point and said so. 44 s plus two short wake-ups. Getting the opening block to print reliably when told not to pause took several revisions; the fix that held was printing the whole meeting once at the end. That final form has been run twice. In the second (monthly or annual pricing; Patchbay, Baudrate, Dialtone) all three agreed blind, so Otto ran the pre-mortem: it surfaced three risks nobody had raised, and he closed by offering to minute the decision. |
 | *"Have this reviewed before I ship it"* on a refund function with a planted bug, `T2` | Otto loaded `second-look`, dispatched Glitchtrap once. Verdict "Not ready": found the planted over-refund with file, line and the failing input, and that the test still passes with the guard deleted. 37 s. |
 | Crew off (`ROBOTINC_MODE=off`) with Otto still the main agent, asked to dispatch Bitforge | Declined to dispatch, said the crew is off and how to turn it on, offered to do it as plain Claude Code. |
 | Continuing a robot with SendMessage | Worked in the first huddle run: both robots were continued, not re-dispatched. |
 
-**Not verified:** the 38 strengthened skills were not each exercised live (they validate and stay within their size limits; the additions are short rules, not new procedures); the reviewer-to-maker exchange in `second-look`; the Team and Company lanes end to end (a full build was not run), which includes the new `Done when` sign-off walk and the two-reviewer double-check; `/otto off --all` and
+**Not verified:** writing and re-reading the decisions file across sessions (the offer was seen live; the yes and the later lookup were not run); a shop note created from a changed mind; the 38 strengthened skills were not each exercised live (they validate and stay within their size limits; the additions are short rules, not new procedures); the reviewer-to-maker exchange in `second-look`; the Team and Company lanes end to end (a full build was not run), which includes the new `Done when` sign-off walk and the two-reviewer double-check; `/otto off --all` and
 `/otto unplug` inside an interactive session (covered by tests only); a resume or compaction of a real
 switched-off session (the hook's output is tested, the model's obedience after a real compaction is not);
 Windows and macOS; and whether the much smaller prompts change the quality of real work, which needs real

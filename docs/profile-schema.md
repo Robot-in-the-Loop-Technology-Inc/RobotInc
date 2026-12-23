@@ -26,6 +26,7 @@ a given question is the drift this table exists to prevent.
 | `<config>/otto-state-global.md` | Same question, across ALL projects on this machine, tagged `[project]` | Not gated — same footing as the trace log | `hooks/otto-state.mjs` only |
 | `./.claude/otto-trace.log` (or `<config>/otto-trace.log` if there is no project) | What did the crew do, historically? | Not gated | `hooks/otto-trace.mjs`, best-effort |
 | `<config>/otto-lessons/<robot>.md`, `./.claude/otto-lessons.md` | What has the crew learned about how this human wants the work done? | **Gated — every note needs a yes** | `skills/shop-notes` (Otto, inline) |
+| `./.claude/otto-decisions.md` | What has been decided here, by whom, and what would reopen it? One line each, cap 20 | **Gated — a yes per decision** | `skills/shop-notes` (Otto, inline); read by `skills/huddle` |
 | `<config>/otto-skill-usage.log` | Which skills are actually used? Names and times only | Not gated | `hooks/otto-shift.mjs`; read by `skills/skill-stocktake` |
 | `<config>/otto-mode`, `./.claude/otto-mode`, `<config>/otto-projects.json` | Is the crew on here? Which projects were switched on? | The `/otto` command is the consent | `hooks/otto-mode.mjs` only |
 | `./.claude/otto-ledger.log` (same directory as the trace log) | What did each robot's work cost — tokens, duration? | Not gated — same footing as the trace log; a finance feature, not a safety one | `hooks/otto-trace.mjs`, best-effort; read by 💰 Baudrate on request |

@@ -15,6 +15,9 @@ match what exists. For a new screen or component:
   the user picks before you implement.
 - Build the chosen option: responsive (mobile-first), accessible (semantic HTML, labels, focus states, contrast),
   and consistent with the existing design tokens/spacing.
+- **Critique against the goal, never taste.** Of your own options and anyone else's: what does this make easy
+  for the user, what does it make hard? Explore wide first, then narrow; do not polish option one before
+  option three exists.
 - Keep styling co-located the way the project already does it; don't introduce a new styling paradigm uninvited.
 
 Hand off interactive logic to Bitforge if it goes beyond presentation. Audience: pitch to the user's tier as stated in Otto's dispatch — explain

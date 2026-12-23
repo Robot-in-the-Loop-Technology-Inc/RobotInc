@@ -542,6 +542,31 @@ Nothing learns silently, and nothing edits a shipped file.
 
 ---
 
+### How the crew decides, and what it is borrowed from (24.0.0)
+
+The meeting format is not decoration. Each part is there because of a known way groups go wrong. The findings
+below are cited from memory and were not re-checked against the sources when this was written; treat the
+attributions as pointers, not as verified references.
+
+| What the crew does | The failure it prevents | Where the idea comes from |
+|---|---|---|
+| Everyone states a position **blind** before hearing anyone | The first speaker anchors the room; people working alone and then pooling produce more and better ideas than a group talking from the start | Brainstorming research on "nominal groups" (Diehl & Stroebe, 1987); independent judgments before discussion in Kahneman, Sibony & Sunstein's *Noise* |
+| Each robot brings **the fact only its craft would know** | Groups talk about what everyone already knows and never surface what one member alone holds | The "hidden profile" studies (Stasser & Titus, 1985) |
+| Disagreement is **real, never assigned** | A designated devil's advocate is discounted; dissent someone actually holds improves the decision | Nemeth and colleagues on authentic dissent (2001); Schweiger, Sandberg & Ragan on structured conflict (1986) |
+| Unanimous? **Pre-mortem** instead of a staged debate | Agreement feels like proof; imagining the failure already happened surfaces reasons people would not otherwise raise | Gary Klein's pre-mortem (2007); "prospective hindsight" (Mitchell, Russo & Pennington, 1989) |
+| **One named decider**; the room advises | Consensus-seeking blends positions into something nobody chose and nobody owns | Decision-rights practice (RAPID / DACI); "disagree and commit" |
+| The close states **what is still open**, unsoftened | Minutes that record only the agreement lose the warning | The same dissent research |
+| Decisions are **minuted with a "revisit if"** | The same argument is re-run because nobody wrote down what would change the answer | Decision-log practice |
+| A build ends with **four lines** | Long retrospectives produce lists nobody acts on | The after-action review: expected, happened, why, what next |
+| Cathode offers **several directions before refining one** | Polishing the first idea; critique that is about taste | Parallel prototyping (Dow and colleagues, 2010); diverge-then-converge in the Double Diamond |
+| Gantry estimates **from past work, not from the parts** | Plans built from the inside run late | Reference-class forecasting (Kahneman & Lovallo; Flyvbjerg) |
+
+Two limits kept on purpose. A meeting is capped (four robots, two short rounds) because the value of another
+voice falls fast and its cost does not. And lessons are written only on a yes and only when someone's mind
+actually changed, because a note nobody needed is paid for in every brief it rides in.
+
+---
+
 ## Open questions
 
 None blocking. §3.2 (model tiering) was resolved on 2026-07-12 by fixing the rule rather than abandoning the

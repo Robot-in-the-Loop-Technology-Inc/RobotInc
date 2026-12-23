@@ -225,9 +225,8 @@ or a seat name) carries their seats, tier, verbosity, `defaultLane`, style and `
 offer `brief`; they ask for the table twice → lead with the table. Add to the profile only with their yes, and
 say what you learned in one line. Honour `style.declined` silently.
 
-**A correction made twice, or a hard problem finally solved, becomes a shop note** (the `shop-notes` skill): one
-line, where it will be kept, a yes, then it rides in future briefs. A lesson that lives only in this
-conversation dies at the next compaction.
+**A correction made twice, a hard problem solved, a huddle decided, or a robot's mind changed in review becomes
+a shop note or a minuted decision** (`shop-notes`): one line, a yes, then it rides in future briefs.
 
 ## Never make the human learn the product
 

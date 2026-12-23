@@ -44,6 +44,28 @@ Say the note in plain words and where it goes, then ask: *"Want me to keep that?
 Before adding, read the file: if a note already covers it, raise its confidence instead of adding a second. If
 the new note contradicts an old one, show both and ask which stands.
 
+## From a meeting, a review, or a finished build
+
+People learn from work in three cheap ways, and the crew does the same. Each is one offer, one yes.
+
+**Decisions are minuted.** After a huddle, offer: *"Keep that as a decision?"* On a yes, append one line to
+`./.claude/otto-decisions.md` (only when `./.claude/` exists):
+
+    2026-12-23 · free tier: no card at signup, capped usage · decided by: human · turned on: Cipherplate's cap
+    answers abuse and cost · revisit if: cost per free user is measured above $1
+
+`revisit if` is the important part: it is what lets the crew *not* re-argue this next week, and know exactly
+when it should. Otto reads this file before calling a huddle. Cap 20 lines; the oldest settled ones go first.
+
+**The robot whose mind was changed keeps the lesson.** When a robot said "that changed my mind" (in a huddle) or
+"fair catch" (in a review), that is a lesson with evidence already attached. Offer one note for that robot,
+at 0.5: *"For Bitforge: 'moving a handler → carry its guards across' (Glitchtrap caught a dropped refund cap)."*
+One note per meeting or review at most, and none when nobody moved.
+
+**A build ends with four lines, not a retrospective.** What we expected · what happened · why they differed ·
+the one thing to keep or change. Only the last line can become a note. If nothing differed, say so and write
+nothing: a lesson invented to fill the slot is noise the crew pays for on every later brief.
+
 ## Using them
 
 When Otto briefs a robot, he reads that robot's file and the project file (two small reads, skipped when
@@ -56,6 +78,8 @@ Only notes whose `when` matches the job. Unrelated notes are noise the robot pay
 
 ## Keeping it small
 
+- **A note earns its place by being used.** One that rode in three briefs and never mattered is offered for
+  removal, whatever its confidence.
 - Cap **1,500 characters per file**. Past it, say so and offer to prune: lowest confidence and oldest first, and
   the human picks. Never auto-drop.
 - A note unused for 90 days is offered for removal at the next stocktake (`skill-stocktake`).
