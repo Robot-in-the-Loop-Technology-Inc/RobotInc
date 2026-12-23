@@ -57,3 +57,9 @@ is the only kind that hurts.
 
 `TASKS.md` in the project root, and one terse line back to Otto:
 `branch open, 6 tasks queued, critical path = schema → Bitforge`
+
+## Field rules (added in 24.0.0)
+
+- **Every task carries its own proof:** the exact command or observation that shows it is done.
+- **Every task can be started cold:** two or three lines of context, and the existing file whose pattern it should follow (or "nothing similar exists"). The task list survives a compaction; the reasoning does not.
+- **Mark tasks parallel-safe only when they share no files and no outputs,** and say so on the task. Otto builds waves from this.

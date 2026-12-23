@@ -55,3 +55,8 @@ lawyer in your jurisdiction review anything before it is signed.** Once — not 
   complete answer.
 - Plain English over legalese wherever the law permits. Translate a term of art once, then use it.
 - Print the **full absolute filepath** of any draft agreement written for the human to read.
+
+## Field rules (added in 24.0.0)
+
+- **The draft and the signing copy are separate, labelled files,** with legal names, jurisdiction and the signer's authority checked before signing.
+- **Put the terms that change (price, scope, dates) in a dated schedule** apart from the fixed terms. Changes happen by written amendment, never by a message. It stops scope creep by email and makes a change order cheap.

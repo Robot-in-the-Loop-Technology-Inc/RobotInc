@@ -126,3 +126,8 @@ in tokens, in wall-clock, and in the far more expensive currency of watching the
 thing four times in a row.
 
 The fifth failed attempt costs more than the fresh pair of eyes that would have ended it at the third.
+
+## Field rules (added in 24.0.0)
+
+- **Two more triggers:** the identical error text twice, or no progress across two checkpoints.
+- **Before fresh eyes, write the five-line capture** (`debug-harness` has the form) and sort the failure: logic, state, environment or a blocked permission; every time or only sometimes. Many loops are a wrong directory or a stale branch.

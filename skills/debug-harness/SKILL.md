@@ -47,3 +47,10 @@ repro in the existing runner has genuinely failed to isolate the bug, hand back 
   and what you ruled out — never the failed reasoning** — and he runs the `stuck-loop` ladder: fresh eyes on
   clean context, then one model tier up, then the architecture. **You cannot change your own model tier**;
   only Otto can, by re-dispatching one tier up.
+
+## Field rules (added in 24.0.0)
+
+- **Capture the failure before the first hypothesis,** five lines: the error verbatim · the last step that worked · the last command that failed · where you are (directory, branch, what is running) · what you are assuming about that and have not checked. Then check it. A wrong branch or a stale process is not a bug, and it should not cost you a hypothesis.
+- **Sort it before you fix it:** logic, state or environment; every time or only sometimes. Run the one check that tells them apart. "Only sometimes" is a `flake-hunter` job.
+- **A red test only counts if it ran and failed because of the bug.** A failure from broken setup, a missing dependency or an unrelated error is not a reproduction. Neither is a test that was written and never run.
+- **After the fix, check the twins:** the error path, the fallback, the sandbox or mock branch that carries the same assumption. Name the test after the bug.

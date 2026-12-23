@@ -49,3 +49,10 @@ grounded in an actual user rather than a stakeholder's phrasing.
 ## Output
 A short set of stories (`.md`): who, job, incumbent, story line, success signal. One terse line back to
 Otto: `4 stories written, 1 lacked a success signal — sent back` or `stories ready → spec-writer`.
+
+## Field rules (added in 24.0.0)
+
+- **Tag each story *observed* or *assumed*,** with how an assumed one would be checked.
+- **A success signal has a target and a place it is measured.** A signal nobody can read is a hope.
+- **One "not for" line per set:** who this is deliberately not built for.
+- **Split into thin end-to-end slices,** each finishable in one sitting, and note which story waits on which.

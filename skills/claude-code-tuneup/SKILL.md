@@ -98,3 +98,8 @@ skill:
 
 The same shape works for anything else worth watching — a news or competitor sweep (Sonar), a CI signal
 (Glitchtrap), an inbox (Dialtone). Connect the source, then make it a routine, then let it draft.
+
+## Field rules (added in 24.0.0)
+
+- **Count the connected MCP servers.** Each one's tool list is paid for on every turn. More than about ten in a project: offer to switch off the unused ones, and prefer a command-line tool where one exists.
+- **When you touch permissions, also list the duplicates** and the entries a wildcard already covers. Offer to remove them, and log each removed line verbatim as the undo.

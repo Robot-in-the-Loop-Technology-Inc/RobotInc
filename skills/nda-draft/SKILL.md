@@ -54,3 +54,7 @@ lawyer in your jurisdiction review it before it's signed.** Once.
   flag it as a separate ask instead.
 - Plain English. An NDA riddled with "heretofore" protects no one better than one in plain sentences.
 - Print the **full absolute filepath** of any draft written for the human to read.
+
+## Field rules (added in 24.0.0)
+
+- **The draft and the signing copy are separate, labelled files.** Before anything is signed: each party's legal name, the jurisdiction, and that the person signing has the authority and the title. Filled-in blanks do not mean complete.

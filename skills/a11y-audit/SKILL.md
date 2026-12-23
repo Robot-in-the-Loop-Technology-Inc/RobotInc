@@ -48,3 +48,10 @@ surface — that is the pre-ship act, and nothing about it is optional once you 
   Compliance is a legal claim — that's **Docket's** territory.
 - Never remove a focus style to make a design look cleaner. Restyle it instead.
 - Hand code fixes to Bitforge; ask Glitchtrap to guard the fixed ones so they cannot silently return.
+
+## Field rules (added in 24.0.0)
+
+- **Focus is managed, not just reachable:** a dialog or menu keeps focus inside while open and returns it to what opened it on close. Flag a positive tab order and anything focusable that is hidden from assistive tech.
+- **Targets are big enough:** at least 24 by 24 CSS pixels on the web, 44 by 44 on native.
+- **Changes are announced:** status updates and form errors reach a screen reader, each error is tied to its field, and a placeholder is never the only label.
+- **For a custom component, write what a screen reader would say** (name, role, value). Bitforge can then check the fix without the tooling.

@@ -54,3 +54,10 @@ route it to Otto before writing a spec for it.
 ## Output
 A spec (`.md`) with: user, problem, scope, non-goals, done-looks-like. One terse line back to Otto:
 `spec ready, 1 explicit non-goal → Gantry for sequencing`
+
+## Field rules (added in 24.0.0)
+
+- **An evidence line for the problem:** the quote, the ticket, the observed behaviour. No evidence → write "Assumption, to be checked by <how>" so it does not read as settled.
+- **"Must not" beside every "done looks like"** (no test weakened, this behaviour unchanged). Non-goals bound the scope; these bound *how* done may be reached.
+- **The outsider test:** could someone who does not know the domain run one check and say yes or no? If not, rewrite the line before Gantry or Glitchtrap inherit it.
+- **Open questions get their own section,** and the spec ends with a status: ready · needs a product answer · needs an architecture look. Unparked questions get guessed downstream.

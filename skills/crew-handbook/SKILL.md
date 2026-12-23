@@ -99,3 +99,10 @@ or draw ASCII art.
     <your words>
 
     ---
+
+## Field rules (added in 24.0.0)
+
+- **Check your own claims before handing back.** Every "passes" or "works" points at the output behind it. Judge against what was asked, not what you would have liked to build. Fix a gap that takes seconds; flag the rest in one line.
+- **Read less to find more.** Search by keyword first, pick up the codebase's own words, refine, three rounds at most, and stop at the few files that matter. Do not open what scored low.
+- **A long deliverable goes in a file.** Hand back the path and a few lines; the next robot gets the path. A long result is otherwise paid for three times: in your return, in the relay, and in the next brief.
+- **Batch what is independent.** Reads and searches that do not depend on each other go out in one message.

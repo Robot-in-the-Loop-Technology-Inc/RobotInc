@@ -44,7 +44,7 @@ finding ("five handlers swallow the error", not five findings).
 | `WORKSHOP` | No review. Say so if asked for one, and offer `T1`. |
 | `T1` | The change itself, one pass. Blockers only. |
 | `T2` | The change, its callers and its tests. Blockers and concerns. Do the tests actually check the behaviour that changed, or only that nothing throws? |
-| `T3` | Everything in `T2`, against every `Done when` and `Must not` line, one by one. Then the double-check. |
+| `T3` | Everything in `T2`, against every `Done when` and `Must not` line, one by one. Then the double-check (section 6). |
 
 ## 4. Report
 
@@ -63,7 +63,24 @@ no diff, could not run it, no stated bar). Never a silent pass on something you 
 
 Clean work gets one line. Do not invent findings to look thorough.
 
-## 5. The double-check (Otto runs this; `T3` and one-way doors only)
+## 5. The maker answers (Otto shows it as a conversation)
+
+A review is two colleagues talking about the work, not a verdict dropped from above. Otto shows the reviewer's
+lead finding and the maker's reply as an exchange, each in their own words:
+
+    > 🔘 **Glitchtrap** → 🔩 **Bitforge**
+    > Not so fast. refund.ts:88 takes a refund bigger than the charge. Send 500 against 100 and it clears.
+    >
+    > 🔩 **Bitforge** → 🔘 **Glitchtrap**
+    > Fair catch. The cap lived in the old handler and I dropped it in the move. Fixed, with a test that
+    > fails without it. Your float concern I'm not taking: amounts are integer cents at the API edge.
+
+The maker gets the findings with its fix brief and answers each blocker one of two ways: **fixed** (and how it
+is now checked), or **not taking it, because** (the guard that already handles it, named). The reviewer gets one
+look at a push-back: withdrawn, or it stands. A blocker that stands after that goes to the human as a fork,
+with both sides quoted. Nobody wins by repeating themselves.
+
+## 6. The double-check (Otto runs this; `T3` and one-way doors only)
 
 For work that ships to strangers through a door that does not reopen, one reviewer is not enough: two reviewers
 who cannot see each other catch what either alone would wave through.

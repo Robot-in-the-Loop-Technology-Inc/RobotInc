@@ -62,3 +62,8 @@ unwritten one.
 - Consistency beats generosity: the fastest way to multiply arguments is to grant on a whim and refuse the
   same request from someone else.
 - No invented refund-rate numbers — pull the real history or say the human needs to.
+
+## Field rules (added in 24.0.0)
+
+- **Write the exceptions down:** who may grant one, when a repeat needs a human (say, the third request in a year), and that a chargeback opened at the same time pauses the refund.
+- **Say what a refund covers:** the affected or duplicate charge only, at the price actually paid, with any fee or pro-rating stated before it is processed.

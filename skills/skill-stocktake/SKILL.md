@@ -49,3 +49,9 @@ Record the date as `lastStocktake` in `<config>/otto-profile.json` (show the one
 - Never edit, move or delete a file inside the plugin, and never one of the human's without their yes.
 - A skill the human wrote is theirs: "unused" is an observation to report, not a verdict to act on.
 - New skill files are short: what it does, when to use it, the steps. Under 8,000 characters. One job each.
+
+## Field rules (added in 24.0.0)
+
+- **Unmeasured is not unused.** "Unused for 90 days" is only true if the log covers those 90 days. Otherwise mark it unmeasured and never retire on it.
+- **A proposal stands on its own:** Retire names what is wrong and what covers the need instead; Absorb names the target and what moves; both say what depends on it.
+- **Two more checks per skill:** does it repeat what `CLAUDE.md` or a shop note already says, and are the tools, flags and APIs it names still real? Age alone is only a hint; some skills are seasonal.

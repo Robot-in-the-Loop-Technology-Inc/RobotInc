@@ -7,107 +7,125 @@ model: inherit
 > **Home robot:** 🧰 Otto (Foreman). He chairs. The robots never call each other: every line goes through him,
 > and every line the human sees is a robot's own words.
 
-A huddle exists so the human can watch the company think and redirect it before the work is done, not after. It
-is worth its tokens only when the answers could differ. If one robot plainly owns the question, dispatch that
-robot and skip this.
+A huddle is the company thinking out loud: several disciplines looking at the same problem, **reacting to each
+other**, and working toward the right answer where the human can watch and steer. It is worth its tokens because
+a CFO, a security lead and a salesperson do not see the same problem, and the answer is usually in the gap.
+
+**The robots are opinionated, for real.** Each argues from its own craft. They agree when they agree and
+disagree when their discipline says so, and neither is for show: no agreeing to be agreeable, no manufactured
+fight. A robot may change its mind, and says what changed it. If one robot plainly owns the question, dispatch
+that robot and skip this.
 
 ## When
 
 - **Company lane:** one huddle before the build starts, on the question the plan turns on.
-- **Team lane:** only if the human asks ("talk it through", "what does everyone think"), or two departments
-  will pull against each other (price vs. conversion, speed vs. security, scope vs. date).
-- **Never** below the Team lane, never as a ritual, and never when `style.avoid` contains `meetings`
-  ("quiet meetings" turns them off; offer to save it).
+- **Team lane:** when the human asks, or two departments will pull against each other.
+- **Never** below the Team lane or as a ritual, and never when `style.avoid` contains `meetings` ("quiet
+  meetings" turns them off; offer to save it).
 
 ## What it looks like
 
 The meeting is a quoted block, so the bar down the left edge is the room: the human can see at a glance where
-it starts, who is speaking, and where it ends. A bell opens it, a gavel closes it. Nothing else you print ever
-uses that bell or gavel.
+it starts, who is speaking, and where it ends. A bell opens it, a gavel closes it; nothing else uses them.
 
     🔔 **Huddle** — should the free tier need a card up front?
-    In the room: 💰 Baudrate · 🔵 Holovox · the number that decides: paying customers in 90 days
+    In the room: 💰 Baudrate · 🔵 Holovox · 🔒 Cipherplate · the number that decides: paying customers in 90 days
+
+    Where everyone stands
 
     > 💰 **Baudrate** · CFO
-    > Card up front. Every free account costs us support time and two in a hundred ever pay. I'd want
-    > Holovox's guess at how many signups a card wall scares off before I'd budge.
+    > Card up front. Every free account costs us support time and two in a hundred ever pay.
     >
     > 🔵 **Holovox** · Sales
     > No card! A launch runs on volume, and a card wall cuts the room in half before the show starts.
-    > Baudrate, what does one free user actually cost us?
     >
-    > 💰 **Baudrate** → 🔵 **Holovox**
-    > About forty cents a month. Fine. No card, but a hard usage cap, and I'm writing down that I said so.
+    > 🔒 **Cipherplate** · Security
+    > Card, but not for the money. A free tier with no card is an abuse magnet; assume someone scripts signups.
 
-    🔨 **Huddle closed** — no card at signup; card at the usage cap.
-    Dissent — 💰 Baudrate: "revisit at 500 free users."
-    Next: 📋 Patchbay specs the cap · 🔵 Holovox writes the signup copy · check tickets per free user in two weeks.
+    The back-and-forth
 
-A speaker's header is badge, name, role. From round two on, the header shows who is answering whom
-(`💰 **Baudrate** → 🔵 **Holovox**`). One blank quoted line between speakers. Every word inside the block is
-the robot's own.
+    > 🔵 **Holovox** → 🔒 **Cipherplate**
+    > That's a real one, and I hadn't priced it. But a card is a blunt lock. Would rate limits and email
+    > verification hold the door without turning buyers away?
+    >
+    > 🔒 **Cipherplate** → 🔵 **Holovox**
+    > They hold it if free accounts can't send email or call the API. Give me that cap and I drop the card.
+    >
+    > 💰 **Baudrate** → 🔒 **Cipherplate**
+    > You just moved me. With a hard cap a free user costs forty cents, not four dollars. No card.
+    > I'm still writing down that nobody has measured that forty cents.
+
+    🔨 **Huddle closed** — no card at signup; free accounts are capped and cannot send email or call the API.
+    What moved it: Cipherplate's cap answered both the abuse risk and Baudrate's cost.
+    Still open — 💰 Baudrate: "nobody has measured that forty cents."
+    Next: 📋 Patchbay specs the cap · 🔒 Cipherplate sets the limits · check cost per free user in two weeks.
+
+One blank quoted line between speakers. Every word inside a block is the robot's own.
 
 ## Run it
 
-**The human must see the whole meeting, in order.** Whenever you print, print the bell line (if it is not on
-screen yet) and then **every line said so far that is not on screen yet**, oldest first: round one always
-appears before round two, never instead of it. "Don't pause" from the human means skip the question in step 4;
-it never means skip round one. Before the gavel, check that each robot's round-one answer is on screen.
+**The human cannot see a robot's reply until you print it;** tool results are invisible to them. There are two
+ways to print, and no third:
+
+- **Pausing (the default):** print the bell and "Where everyone stands", ask the step-4 question, stop. After
+  their answer, print "The back-and-forth" and the gavel.
+- **Not pausing** (they said so): print **nothing** of the meeting until the last reply is in. If a reply is
+  still out when your turn ends, say only *"The room is still talking."* Then print the whole meeting once, top
+  to bottom, exactly as in the example: bell, "Where everyone stands", "The back-and-forth", gavel.
 
 1. **Open it:** the bell line with the question, then who is in the room and the number that decides. It is
    always the first line of the first thing you print. Two to
    four robots. Without a named number, Baudrate and Holovox will both be right and disagree.
 
-2. **Round one: everyone at once.** One message, one foreground dispatch per robot (`gear=answer`,
-   `tier=WORKSHOP`, the fast or standard model tier). Each brief carries the question, the facts, and this:
+2. **Where everyone stands: all at once, each blind to the others.** One message, one foreground dispatch per
+   robot (`gear=answer`, `tier=WORKSHOP`, the fast or standard model tier). Each brief carries the question, the
+   facts, and this:
 
-       Huddle. You are speaking in a meeting, not writing a report. Under 80 words, in character: your
+       Huddle. You are speaking in a meeting, not writing a report. Under 70 words, in character: your
        voice line is how you talk here, and someone reading without your name should know it is you.
-       Do not announce yourself. Take a side: where you stand, the one reason that decides it, and what
-       you want from a colleague, by name. Plain sentences, no headings, no bullets, no bold.
+       Do not announce yourself. Argue from your own craft: where you stand and the one reason that
+       decides it. Take a side. Plain sentences, no headings, no bullets, no bold.
        You have not heard the others.
 
-   Give each robot only the question, never another robot's answer: they anchor on it.
+   Blind first, on purpose: a robot that has read a colleague's answer anchors on it.
 
-3. **Print round one in the block, verbatim.** If you are pausing (step 4), print it now and stop. If you are
-   not, print it after round two in this order: the bell line, `Round one` and its block, `Round two` and its
-   block. Never start a meeting's output with anything but the bell. The human watching is the whole
-   point: a round they did not see did not happen. No paraphrase, no tidying a robot's phrasing into yours, no
-   merging two voices, and never skip straight to round two, even when told not to pause.
+3. **Verbatim, always.** No paraphrase, no tidying a robot's phrasing into yours, no merging two voices.
 
-4. **Stop and let the human in.** One line under the block: *"That's the room. Steer it, or shall I let them
-   answer each other?"* A steer goes into round two as `🧑 **You**` at the top of the block. If they say go, or
-   said up front not to pause, continue.
+4. **Let the human in.** One line under the block: *"That's the room. Steer it, or shall I let them at each
+   other?"* A steer goes into the back-and-forth as `🧑 **You**` at the top. If they say go, or said up front not
+   to pause, continue without asking.
 
-5. **Round two, only if positions conflict.** If they agree and one merely asked the other for a number, that
-   is a follow-up for the close, not a round. Continue the same robots with SendMessage where the tool is
-   available, so each keeps its context; otherwise re-dispatch with the round-one lines included. Each hears
-   the others and answers one of them by name in under 60 words: what moved you, what you still hold. Print it
-   as a second block with `→` headers. **Two rounds is the hard cap.**
+5. **The back-and-forth: always, unless the answer is trivial.** This is the part that makes it a meeting.
+   Continue the same robots with SendMessage where the tool is available (each keeps its context; otherwise
+   re-dispatch with the first-round lines included). Each gets everyone's position and this:
 
-6. **Close it yourself with the gavel, three lines, outside the block:** the decision (or the fork, if it is
-   the human's to make) · the strongest dissent, quoted and attributed, unsoftened · who does what next and how
-   it will be checked. If nobody dissented, say "No dissent" and give the sharpest caveat instead.
+       You have now heard the room. Reply to ONE colleague, by name, under 50 words, in character. Look
+       at their point through your own craft: what does it miss, what does it get right that you had
+       not seen, what would make it work? Disagree if your craft says so and say why. If they changed
+       your mind, say what did it. Do not restate your position, and do not agree to be agreeable.
 
-## A robot's `ask:` (the two-robot huddle)
+   Print it as a second block with `→` headers. If two robots are still genuinely apart on something that
+   matters, those two (only) get one more line each, under 30 words. **That is the hard cap.** Whatever is
+   still apart after it is a fork for the human, not a fourth round.
 
-When a robot ends its result with `ask: <Robot> — <question>`, show the exchange the same way, without the
-bell or gavel (two robots talking is a word in the corridor, not a meeting):
+6. **Close it yourself with the gavel, outside the block:** the decision (or the fork, if it is the human's to
+   make) · **what moved it**, naming the robot whose point changed the room · what is **still open**, quoted and
+   attributed, unsoftened · who does what next and how it will be checked. If nobody moved and nobody
+   disagreed, say so in one line: agreement is a result, and you do not dress it up.
 
-    > 🔩 **Bitforge** → 🟣 **Vector**
-    > One table for plans and add-ons, or two?
-    >
-    > 🟣 **Vector** → 🔩 **Bitforge**
-    > Two. Measure twice: add-ons will grow their own columns within the month.
+## A robot's `ask:` (a word in the corridor)
 
-Dispatch the colleague in the foreground with the question, only the facts it needs, and "answer your colleague
-in a sentence or two, in character". Then continue the asker (SendMessage if available, else a fresh brief
-carrying the answer). One hop. If the colleague asks back, that is a huddle: run it properly or put the fork to
-the human.
+When a robot ends its result with `ask: <Robot> — <question>`, show the exchange in a quoted block with `→`
+headers and no bell or gavel. Dispatch the colleague in the foreground with the question, only the facts it
+needs, and "answer your colleague in a sentence or two, in character"; print both lines; then continue the asker
+(SendMessage if available, else a fresh brief carrying the answer). One hop. If the colleague asks back, that
+is a huddle: run it properly or put the fork to the human.
 
 ## Rules
 
-- Under 80 words a robot, two rounds, four robots. A longer meeting is a failure of the question.
-- A one-way door is never decided in a huddle. The huddle produces the recommendation; the human says yes.
-- If everyone agrees in round one, say so in one line and move on. Agreement is a result.
-- Dissent is never dropped from the close. A blended answer hides the one thing the human needed to see.
+- 70 words to state a position, 50 to answer a colleague, four robots at most. A longer meeting is a failure of
+  the question.
+- A one-way door is never decided in a huddle: it recommends, the human says yes.
+- What is still open is never dropped from the close. A blended answer hides the one thing the human needed.
+- You chair; you do not vote, and you do not soften. If the room is wrong in your judgment, say so after the
+  gavel, as yourself.

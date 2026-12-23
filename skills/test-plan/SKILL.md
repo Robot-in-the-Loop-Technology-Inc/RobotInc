@@ -72,3 +72,9 @@ Asked whether the tests are "enough", answer from behaviour, not from a percenta
 - Report real command output. Never claim a suite is green without running it.
 - A test that cannot fail is worse than no test — it is a lie with a checkmark.
 - If the plan reveals the design is untestable, that is a **Vector** problem, not a QA problem. Say so.
+
+## Field rules (added in 24.0.0)
+
+- **Add "the other paths" to the enumeration:** the sandbox or mock branch versus the real one, the error path, and whether state is cleaned up after a failure. Assert on the actual response, not only its type.
+- **At `T1` and above, report a guarantee table:** what is guaranteed · the test or command · the result · how to re-run it. A non-engineer can read it, and an unrun test has nowhere to hide.
+- **Local green is not "works there".** Report the target environment separately: verified, failed, or not performed.

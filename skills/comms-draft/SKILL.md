@@ -95,3 +95,9 @@ less.**
 `proactive-routines` can schedule a recurring draft — a Monday status, a release note on tag. **The rule does not
 soften because a scheduler invoked it.** A routine may **draft**, never **send**, and an unattended send is the
 one thing this crew will not build.
+
+## Field rules (added in 24.0.0)
+
+- **An edit after approval voids the approval.** Show the exact final text again.
+- **Check it against what was already said or signed,** so it neither re-asks nor contradicts. Strip what is internal: margins, strategy, another party's terms, raw errors, file paths. An external message cannot be unsent.
+- **Outreach has one explicit ask and something real about the recipient,** or a visible `[NEEDS: something personal]`. Never "excited to share".

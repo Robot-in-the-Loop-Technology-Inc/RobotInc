@@ -34,3 +34,10 @@ Write one file per decision to `docs/adr/NNNN-short-title.md`, numbered sequenti
 - Record the decision that was *actually* made, including the unglamorous reason ("the team already knows it").
 - Never rewrite history. Supersede, don't edit.
 - Print the **full absolute filepath** so the human can review it.
+
+## Field rules (added in 24.0.0)
+
+- **Show the draft and get a yes before writing the file** or creating the folder. A misremembered rationale, committed, becomes the history.
+- **Keep an index** (`docs/adr/README.md`: number, title, status, date) and add a line on every write.
+- **Each rejected option gets its own "why not" line.** That line is what stops someone proposing it again in a year.
+- **Two more statuses:** *Deprecated* (no longer relevant, nothing replaces it), and for a decision recorded after the fact, mark it *backfilled* with the date it was really made.

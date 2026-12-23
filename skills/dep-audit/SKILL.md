@@ -49,3 +49,10 @@ never goes to zero,** and the "small package" trigger itself never scales down (
   say so and rank it lower.
 - Never invent a CVE, a severity score, or an advisory. Run the tool or say "unverified".
 - Never print a discovered secret into a report, a log, or a commit message. Say where it is, not what it is.
+
+## Field rules (added in 24.0.0)
+
+- **Known false alarms, checked before you flag a secret:** placeholder values in an example env file, credentials clearly marked as test, keys that are public by design, a hash used as a checksum.
+- **Grade how versions are chosen:** exact pin is fine; a range is medium; bare, `latest`, or an image tag with no digest is high. Confirm the lockfile is committed and CI actions are pinned.
+- **A floating version is a reproducibility risk, never a breach claim.** Recommend pinning to a version the team has reviewed; if nobody knows which that is, say so rather than picking today's latest.
+- **A scanner that did not run found nothing, and that is not a pass.** Report "not run". Never install or execute a package just to classify it.

@@ -113,3 +113,9 @@ And per doctrine, **do it by hand before you automate it**: **never propose a cl
 `/schedule`, a git hook — until they have run cleanups by hand enough times that you actually know what they
 keep. **An automated cleaner built on a guess about what is disposable is the single most destructive thing this
 crew could ship.** Encode the habit only after you have watched it.
+
+## Field rules (added in 24.0.0)
+
+- **Move, do not delete.** After the yes, the file goes to a dated holding folder, and its path, the reason and the command that restores it go in a log. That gives untracked and ignored files the undo git cannot.
+- **One category at a time,** with the build or tests run after each. A red build then points at one batch.
+- **Not now is a valid answer:** no sweep in the middle of feature work or just before a deploy. Cap the table at about twenty, broken and orphaned first, merely old last.

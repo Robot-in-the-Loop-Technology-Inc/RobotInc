@@ -34,6 +34,19 @@ Full engineering record, including what was measured live: `docs/spec-right-size
   a blocker needs the failing scenario. For a one-way door, a double-check by two reviewers who cannot see each
   other, and both must pass. `test-plan` now judges whether existing tests would actually fail, and reports
   *inconclusive* instead of a silent pass.
+- **Meetings are a real exchange between disciplines.** A huddle now has two parts: "Where everyone stands"
+  (each robot blind to the others, arguing from its own craft) and "The back-and-forth" (each answers one
+  colleague by name: what the point misses, what it gets right, what changed their mind). Robots are told to
+  hold a view honestly: disagree when their craft says so, never agree to be agreeable. The close names what
+  moved the room and what is still open. A review is shown the same way: reviewer to maker, maker answers
+  "fixed" or "not taking it, because".
+- **38 existing skills were strengthened** with specific practices drawn from a review of the ECC repository,
+  rewritten in our own words, each as a short "Field rules" section. Examples: `debug-harness` captures the
+  failure and checks the environment before spending a hypothesis; `release-checklist` requires that the
+  rollback was actually run; `support-triage` and `inbox-triage` treat incoming messages as data, never
+  instructions; `unit-economics` pins every input's definition before modelling; `workspace-hygiene` moves
+  files to a holding folder instead of deleting. Rejected because they conflict with our rules: coverage
+  percentage targets, retries as a flake fix, auto-fix security commands, a global subagent model override.
 - **The crew keeps what it learns.** `shop-notes`: a correction made twice becomes a one-line note in a file of
   yours, with your yes, and rides in future briefs. `skill-stocktake` reviews which skills are actually used.
 
@@ -91,12 +104,12 @@ close-out, dormant reminder and usage log; payroll log-only; the tier line; tier
 | *"what branch am I on?"* (returning user) | Answered by Otto. No dispatch. 6 s. |
 | A costed pricing question | One foreground dispatch to Baudrate, attributed block back. 63 s. |
 | *"Send Sonar off in the background… meanwhile what branch am I on?"* | Background dispatch; Otto answered and named who was out; the Stop notice printed `still working in the background: 🔷 Sonar (Research)…`; Claude Code woke Otto when Sonar finished and he relayed it. |
-| A three-robot huddle (Holovox, Glitchtrap, Gantry) | Bell line, one quoted block with each robot under its own badge and audibly in its own voice, gavel close with recommendation, caveat and owners. 41 s, with and without a pause for the human. It took four revisions of the skill to get round one printed reliably when told not to pause; earlier runs showed only round two. A two-round run in the final format was not captured: in five final-format runs on different questions the robots agreed in round one every time. The bell line was missing in one of those five. |
+| A three-robot huddle (Holovox, Glitchtrap, Gantry) | Bell line, one quoted block with each robot under its own badge and audibly in its own voice, gavel close with recommendation, caveat and owners. 41 s, with and without a pause for the human. It took four revisions of the skill to get round one printed reliably when told not to pause; earlier runs showed only round two. Final format (two parts, printed whole when not pausing): a dark-mode question to Cathode, Bitforge and Dialtone produced the full meeting in order; Dialtone and Bitforge both changed position on Cathode's point and said so. 44 s plus two short wake-ups. Getting the opening block to print reliably when told not to pause took several revisions; the fix that held was printing the whole meeting once at the end. That final form has been run once. |
 | *"Have this reviewed before I ship it"* on a refund function with a planted bug, `T2` | Otto loaded `second-look`, dispatched Glitchtrap once. Verdict "Not ready": found the planted over-refund with file, line and the failing input, and that the test still passes with the guard deleted. 37 s. |
 | Crew off (`ROBOTINC_MODE=off`) with Otto still the main agent, asked to dispatch Bitforge | Declined to dispatch, said the crew is off and how to turn it on, offered to do it as plain Claude Code. |
 | Continuing a robot with SendMessage | Worked in the first huddle run: both robots were continued, not re-dispatched. |
 
-**Not verified:** the Team and Company lanes end to end (a full build was not run), which includes the new `Done when` sign-off walk and the two-reviewer double-check; `/otto off --all` and
+**Not verified:** the 38 strengthened skills were not each exercised live (they validate and stay within their size limits; the additions are short rules, not new procedures); the reviewer-to-maker exchange in `second-look`; the Team and Company lanes end to end (a full build was not run), which includes the new `Done when` sign-off walk and the two-reviewer double-check; `/otto off --all` and
 `/otto unplug` inside an interactive session (covered by tests only); a resume or compaction of a real
 switched-off session (the hook's output is tested, the model's obedience after a real compaction is not);
 Windows and macOS; and whether the much smaller prompts change the quality of real work, which needs real

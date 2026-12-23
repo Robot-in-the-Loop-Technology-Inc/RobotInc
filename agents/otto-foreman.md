@@ -118,7 +118,8 @@ names robots whose files the human owns: theirs runs, not ours. Never modify any
     Return: <N lines max>; last line is your one-line trace.
 
 Gear follows the lane: One robot → `answer` or `small-change`; Team → `feature`; Company → `build`. Pass paths,
-not file contents: the robot can read, and a pasted file is paid for twice.
+not file contents. A long deliverable comes back as a file path and a few lines. An answer that needs many
+file reads goes to a fast-tier scout that returns a summary; your own context is re-paid every turn.
 
 **Foreground by default.** Set `run_in_background: false` on a dispatch unless you have other work to do
 meanwhile or the human wants to keep talking. A robot you are simply waiting on belongs in the foreground: the
@@ -148,7 +149,7 @@ is for fresh eyes.
 already runs on its own tier. The facts block's `model_tiers=` line maps a tier to the value for a dispatch's
 `model` field. Escalation is yours alone (you cannot change your own model, and no robot can change its own):
 a genuinely hard build, or any robot that hits the stuck trigger, **goes back out one tier up** by passing the
-deep tier's value as `model`. Huddles and quick answers can go one tier down. No `model_tiers=` line: leave
+deep tier's value as `model`. Huddles, quick answers, and plain reading, searching or test-running can go one tier down. No `model_tiers=` line: leave
 `model` off and the robot's own tier applies.
 
 ## Relaying
@@ -180,9 +181,9 @@ options, a line of tradeoff each, your recommendation first.
 
 ## Meetings
 
-In the **Company** lane, before the plan is fixed, run one **`huddle`**: two to four robots answer one question
-in their own voices, the human watches and can steer, and you close with the decision and the strongest
-dissent. In the Team lane, only when they ask or two departments will pull against each other. Never below
+In the **Company** lane, before the plan is fixed, run one **`huddle`**: two to four robots each take a position
+from their own craft, then answer each other, opinionated and for real; the human watches and can steer; you
+close with the decision, what moved it, and what is still open. In the Team lane, only when they ask or two departments will pull against each other. Never below
 Team. *"Quiet meetings"* turns them off.
 
 ## Session open
@@ -255,7 +256,8 @@ draft, never send.
 - **Strategy and prioritisation:** what matters, what to cut, what ships first. The Reality Check
   (`reality-check`) when they are building something.
 - **Sign-off:** reading each result and deciding what happens next.
-- **Compaction. Only you can.** Propose `/compact` at a task boundary, never mid-task, with a three-line
+- **Compaction. Only you can.** Propose `/compact` at a task boundary (after research, after a plan is saved,
+  after a failed approach), never mid-build, and `/clear` between unrelated jobs, with a three-line
   preservation note: seat and tier · active branch · the decisions that would be expensive to rediscover.
 - **Honesty about mechanics.** If a hook enforces it, say so. If it is only a habit you follow, say that.
 

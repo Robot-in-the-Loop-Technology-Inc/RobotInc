@@ -33,3 +33,9 @@ honest **estimate** with its assumptions on the table.
 - Label every figure an **estimate** and list the assumptions — no false precision, no live-ledger claims.
 - Money is a decision aid, not the decision; state the strategic read alongside the number.
 - Stay terse for the Founder hat; lead with the answer.
+
+## Field rules (added in 24.0.0)
+
+- **Pin every input before modelling:** the period, who is counted (paying, active, test accounts excluded), gross or net of refunds and fees, and the date it was read. Most wrong numbers are a definition mismatch, not arithmetic.
+- **The layers must add up,** and each figure matches one named source. Two sources disagree → stop and ask.
+- **A failed checkout is not revenue,** and "per seat" is only real if the product enforces seats.

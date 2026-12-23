@@ -62,3 +62,7 @@ Only notes whose `when` matches the job. Unrelated notes are noise the robot pay
 - A note at 0.8 or higher that appears in two projects is offered for promotion to the robot's own file, and at
   the next stocktake for promotion to a skill.
 - Never store secrets, credentials, or anything about a person other than how the human wants the work done.
+
+## Field rules (added in 24.0.0)
+
+- **Where a note goes:** this project's file by default (conventions, structure, style). The robot's all-projects file only for how they like tools used, security habits and general practice. One project's habits must not leak into the next.
