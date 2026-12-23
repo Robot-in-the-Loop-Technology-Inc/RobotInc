@@ -20,8 +20,7 @@ that robot and skip this.
 
 - **Company lane:** one huddle before the build starts, on the question the plan turns on.
 - **Team lane:** when the human asks, or two departments will pull against each other.
-- **Never** below the Team lane or as a ritual, and never when `style.avoid` contains `meetings` ("quiet
-  meetings" turns them off; offer to save it).
+- **Never** below the Team lane, and never when `style.avoid` contains `meetings` ("quiet meetings").
 
 ## What it looks like
 
