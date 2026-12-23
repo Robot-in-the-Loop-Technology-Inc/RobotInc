@@ -1,5 +1,81 @@
 # Changelog
 
+## 24.0.0 — 2026-12-23
+
+**Right-sized company. Otto now decides how much of the company a request needs, reports the moment work
+lands, and can be switched off or unplugged reliably. Breaking: "Delegate by default" is gone.**
+
+Full engineering record, including what was measured live: `docs/spec-right-sized-24.0.0.md`. Reasoning:
+`docs/doctrine.md` §5.
+
+### What changes for the user
+
+- **Small asks are fast.** Otto sizes each request into a lane: **Desk** (he does it himself, no handoff),
+  **One robot**, **Team**, or **Company**. He says which when it is more than the Desk, and *"just do it"*,
+  *"get the team on it"* or *"full company"* changes it on the spot. `defaultLane` in the profile saves a
+  preference. A one-way door is never handled at the Desk.
+- **Nothing goes quiet.** Robots are dispatched in the foreground unless there is a reason not to; each result
+  is relayed as it lands, not when the whole wave is in; and if anyone is still working when Otto's turn ends, a
+  notice says who, on what, and for how long (flagged at 15 minutes). A dispatch that died is closed out as
+  `did not return` instead of showing as "working" forever.
+- **Off means off.** `/otto off` works from any subfolder or worktree and tells you if anything else would
+  still load Otto. `/otto off --all` switches off everywhere. `/otto status` lists everything holding the crew
+  on or off with the fix for each. `/otto unplug` previews and then removes what an uninstall leaves behind.
+  While switched off mid-session, Otto is reminded he is off after a resume or compaction.
+- **New models need no update.** The crew speaks in tiers (deep / standard / fast). One file maps tiers to
+  model aliases; `modelTiers` in your profile overrides it.
+- **You can watch the robots confer.** `huddle`: one question, two to four robots, each in its own voice, you
+  can steer between rounds, Otto closes with the decision and the strongest dissent. Company lane by default;
+  *"quiet meetings"* turns it off. A robot can also hand back `ask: <Robot> — <question>` and you see it move.
+- **The crew keeps what it learns.** `shop-notes`: a correction made twice becomes a one-line note in a file of
+  yours, with your yes, and rides in future briefs. `skill-stocktake` reviews which skills are actually used.
+
+### Mechanism
+
+- `agents/otto-foreman.md`: 68,223 → ~19,500 characters (loaded every session). The session-open protocol, goal
+  anchor and spend footer became skills loaded only when they fire (`session-open`, `goal-anchor`,
+  `spend-footer`). Otto no longer hand-writes the state file; `hooks/otto-state.mjs` is the sole writer (the
+  hand-written copy measured 0/15).
+- All 13 robots: the ~12.8K-character block that was identical in every file is now a ~2.3K short form; the long
+  form is the `crew-handbook` skill, read at `gear=feature|build`. A typical robot went from ~16K to ~5.3K.
+- `hooks/otto-shift.mjs` (new): the Stop notice and marker close-out; the dormant reminder; the skill usage log.
+  Wired on `Stop`, `UserPromptSubmit`, `SessionStart` (resume, clear, compact) and `PostToolUse` (`Skill`).
+- `hooks/otto-mode.mjs`: project-root resolver, launch-directory agent line, project registry, `off --all`,
+  status doctor, `unplug`.
+- `hooks/otto-payroll.mjs`: an unowned harness agent is logged and allowed. It used to be denied once, which cost
+  a round trip and never stopped anything.
+- `config/model-tiers.json` + `scripts/sync-models.mjs`; `hooks/otto-facts.mjs` emits `model_tiers=`.
+- `viewer/server.mjs`: reads logs from the project as well as the config directory; hides expired markers.
+- Validator: lane, completion-contract and off-switch needles replace the delegate-by-default ones; Otto's size
+  ceiling 67,500 → 20,000; new robot (11,000) and skill (8,000) size ratchets; a model name in any prompt's
+  prose is a failure; `Stop` and `UserPromptSubmit` are allowed events for `otto-shift.mjs` only.
+- Skills 39 → 46: `huddle`, `shop-notes`, `skill-stocktake`, `crew-handbook`, `session-open`, `goal-anchor`,
+  `spend-footer`.
+
+### Corrections to earlier entries
+
+- 22.15.0 described `otto-waves.mjs` and `otto-flow.mjs` as shipped hook scripts. Neither ever existed; both
+  behaviours were prompt text. That entry is annotated in place.
+
+### Departures from the plan this release was built to
+
+- **No single hook dispatcher.** It would have saved about 35 ms per dispatch and required rewriting every
+  per-script wiring gate in the validator.
+- **No per-robot "finished" notice from a hook.** A SubagentStop hook's message is not shown to the human
+  (measured). Claude Code wakes Otto when a background robot finishes, and he relays it.
+- **Robots are capped at 11,000 characters, not 7,000.** Switchboard and Baudrate carry long job descriptions
+  of their own. Eleven of thirteen are under 7,300.
+- **`roll-call` and `hiring-round` were not split.** They exceed the new 8,000-character skill ratchet and have
+  their own lower-only ceilings. Both run once, at first meeting, and were tuned by live measurement.
+- **The crew handbook is a skill, not a docs file**, so a robot can load it without knowing the plugin's path.
+- **`/otto status` reports installed versions and scopes; it does not check for a newer release.**
+
+### Verified, and not
+
+VERIFIED_PLACEHOLDER
+
+---
+
 ## 23.0.0 — 2026-12-06
 
 **The crew is now off by default, with a reliable on/off switch. Breaking: installing no longer makes Otto the
@@ -48,9 +124,9 @@ main agent.**
 ### Mechanism and plumbing
 
 - **Rigor-tier vocabulary:** Robots and heavy skills updated to read `[Dispatch ...]` contract `tier=` and route accordingly (WORKSHOP and T1–T3). Cost scaling verified on sampled real runs (post-merge WORKSHOP measurement validates flow mode's own speed claim).
-- **Concurrent dispatch (otto-waves.mjs):** Otto groups independent robot calls and runs them together; blocking calls still block correctly. Shipped as a hook script, gates on `gear: build` (feature/build and higher).
+- **Concurrent dispatch** *(corrected in 24.0.0: this entry named a hook script, `otto-waves.mjs`, that was never in the repo. Waves were, and are, instructions in Otto's prompt.)* Otto groups independent robot calls and runs them together; blocking calls still block correctly. Shipped as a hook script, gates on `gear: build` (feature/build and higher).
 - **Otto's prompt trim:** Removed redundant archaeology from incident-response paths, replaced with deterministic gates. Net **~120 characters**, cached prefix only; no always-on registry impact. **This is context headroom, not a cost saving** — the cached prefix never went to a user's token bill.
-- **Flow mode (otto-flow.mjs):** SessionStart hook offers flow mode once per build-tier session. Otto reads the offer acceptance at PostToolUse and adjusts behaviour (skips intermediate yields, runs continuously). Never written to config; exits on session end or a trigger word (ship/gear-change/floor-fire).
+- **Flow mode** *(corrected in 24.0.0: `otto-flow.mjs` never existed either; flow mode was prompt text only, and is now the "sticky iteration" rule in Otto's lanes.)* SessionStart hook offers flow mode once per build-tier session. Otto reads the offer acceptance at PostToolUse and adjusts behaviour (skips intermediate yields, runs continuously). Never written to config; exits on session end or a trigger word (ship/gear-change/floor-fire).
 - **Floors gate (otto-floors.mjs):** PreToolUse hook running on every tool call. Floor 1a: blocks Bash/PowerShell commit calls to `main` or `master`, deny once per robot per session, reason and rollback instruction. Extensible for floor 2 (obligation ledger check) and floor 3 (release signing) next releases.
 
 ### Important: historical ledger accuracy

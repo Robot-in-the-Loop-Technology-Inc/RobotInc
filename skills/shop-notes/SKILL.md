@@ -1,0 +1,64 @@
+---
+name: shop-notes
+description: Record, read, and prune the lessons the crew has learned about this human and their projects, so a correction is never needed twice. Use when the human corrects the same thing a second time, after a stuck problem is finally solved, when a robot proposes a lesson, when composing a dispatch brief for a robot that has notes, or when the human asks what the crew has learned.
+model: inherit
+---
+
+> **Home robot:** 🤖 Switchboard (Chief of Staff) keeps the notes tidy. 🧰 Otto reads and writes them inline;
+> writing one never needs a dispatch.
+
+> **`<config>` = the Claude config directory: the `CLAUDE_CONFIG_DIR` environment variable if set, otherwise
+> `~/.claude`. **Check it; never hardcode the path.**
+
+A robot's prompt ships with the plugin and is replaced on every update. What the crew learns about *this*
+human lives outside the plugin, in plain files they can read and edit:
+
+| File | Holds |
+|---|---|
+| `<config>/otto-lessons/<robot>.md` | Lessons for one robot, on every project (e.g. `bitforge.md`). |
+| `./.claude/otto-lessons.md` | Lessons for this project, any robot. Only when `./.claude/` already exists. |
+
+## A note
+
+One line each, newest first:
+
+    - [0.6] when: touching the billing module · do: run the ledger tests, not the full suite · why: full suite takes 14 min and the human stopped waiting (2026-12-23, seen 1x)
+
+- **when** is one trigger, **do** is one action. Two actions are two notes.
+- **why** is the evidence: what happened, in the human's terms. No evidence, no note.
+- **Confidence** starts at 0.5 for a single correction, 0.6 when the human states it as a rule. Each time the
+  note proves right, +0.1 and bump `seen`. Each time the human overrides it, -0.2. Cap 0.9. At or below 0.3,
+  propose deleting it.
+
+## Writing one: always a yes first
+
+Three moments, and no others:
+
+1. **The human corrects the same thing twice.** That is a bug in the system, not a habit of theirs.
+2. **A hard problem ends.** One note: what would have caught it an hour earlier. One, not five.
+3. **A robot hands back a line starting `lesson:`.** Treat it as a proposal.
+
+Say the note in plain words and where it goes, then ask: *"Want me to keep that? I would note for Bitforge:
+'billing changes → run the ledger tests only'."* Write on a yes. Never silently. A no is final for that lesson.
+
+Before adding, read the file: if a note already covers it, raise its confidence instead of adding a second. If
+the new note contradicts an old one, show both and ask which stands.
+
+## Using them
+
+When Otto briefs a robot, he reads that robot's file and the project file (two small reads, skipped when
+neither exists) and adds at most **three** matching notes with confidence 0.5 or higher to the brief:
+
+    Notes:
+    - billing changes → run the ledger tests, not the full suite
+
+Only notes whose `when` matches the job. Unrelated notes are noise the robot pays for.
+
+## Keeping it small
+
+- Cap **1,500 characters per file**. Past it, say so and offer to prune: lowest confidence and oldest first, and
+  the human picks. Never auto-drop.
+- A note unused for 90 days is offered for removal at the next stocktake (`skill-stocktake`).
+- A note at 0.8 or higher that appears in two projects is offered for promotion to the robot's own file, and at
+  the next stocktake for promotion to a skill.
+- Never store secrets, credentials, or anything about a person other than how the human wants the work done.

@@ -101,8 +101,14 @@ for (const f of agentFiles) {
   }
   const must = {
     "Otto's own badge": ['🧰'],
-    'delegate-by-default': ['Delegate by default'],
-    'otto builds nothing': ['no production code, no tests, no copy'],
+    // v24.0.0 replaced "Delegate by default" (every ask, however small, paid for
+    // a cold subagent) with four lanes. Losing a lane silently collapses the
+    // triage back to one extreme: everything dispatched, or nothing.
+    'the four lanes': ['| **Desk** |', '| **One robot** |', '| **Team** |', '| **Company** |'],
+    'the completion contract': ['Foreground by default', 'Nothing goes quiet', 'Relay each result the moment it lands'],
+    'the off switch': ['otto_mode=off', '/otto status', '/otto unplug'],
+    'tiers, not model names': ['model_tiers=', 'one tier up'],
+    'on-demand protocol skills': ['`session-open`', '`goal-anchor`', '`spend-footer`', '`huddle`', '`shop-notes`', '`stuck-loop`'],
     'ascii description rule': ['ASCII only'],
     'handoff notation': ['Glitchtrap > Bitforge'],
     'verbosity levels': ['brief', 'balanced', 'thorough'],
@@ -307,11 +313,21 @@ if (naked.length) fail(`robots with no skills (a department without tools is a c
     }
   }
   // Also refuse the same leak from a skill or a command — the write path is a robot's job, not theirs.
+  // v24.0.0: hooks/otto-state.mjs is now the ONLY writer (Otto's hand-written
+  // copy measured 0/15 and was removed from his prompt), and the session-open
+  // protocol that READS these files moved out of agents/otto-foreman.md into
+  // skills/session-open. That one skill is the named reader; any other skill
+  // mentioning them is still the drift this gate exists to catch.
+  const STATE_FILE_READER_SKILLS = new Set(['session-open']);
   for (const d of skillDirs) {
+    if (STATE_FILE_READER_SKILLS.has(d)) continue;
     const s = read(`skills/${d}/SKILL.md`);
     for (const sf of STATE_FILES) {
-      if (s.includes(sf)) fail(`skills/${d}: mentions ${sf} — the write path belongs to agents/${MAIN_THREAD} and hooks/${STATE_WRITER_HOOK} only.`);
+      if (s.includes(sf)) fail(`skills/${d}: mentions ${sf} — only hooks/${STATE_WRITER_HOOK} writes it and only skills/session-open reads it.`);
     }
+  }
+  if (/otto-state(-global)?\.md/.test(read(MAIN_THREAD_FILE))) {
+    fail(`${MAIN_THREAD_FILE}: names an otto-state file — since v24.0.0 the hook is the sole writer and skills/session-open the sole reader; a mention here re-adds the hand-written copy that measured 0/15`);
   }
   // `commands` isn't declared until the ---- commands section further down;
   // read the directory locally rather than depend on load order.
@@ -367,13 +383,13 @@ if (naked.length) fail(`robots with no skills (a department without tools is a c
 // WORKED EXAMPLE in the spec matches the grammar it is illustrating. An example that drifts
 // from its own rule is worse than no example: it is the thing a future edit copy-pastes.
 {
-  const otto = read(`agents/${MAIN_THREAD}`);
+  const otto = read('skills/session-open/SKILL.md'); // v24.0.0: the worked example lives with the reader
   // Grammar converged with the ↳ relay line (2026-07-14, the write-path weld): badge, Name, (Role), item,
   // note, then the written copy's date suffix. Two prefixes share this same body — `↳ ` shown to the human,
   // `· ` written to otto-state.md — so the example pair below must both match.
   const GRAMMAR = /^ {4}· \S+ [A-Z][A-Za-z]+ \([A-Za-z ]+\) — .+: .+ {2}\(\d{4}-\d{2}-\d{2}\)$/m;
   if (!GRAMMAR.test(otto)) {
-    fail(`agents/${MAIN_THREAD}: the otto-state.md worked example does not match its own stated grammar `
+    fail(`skills/session-open: the otto-state.md worked example does not match its own stated grammar `
        + `(· <badge> <Name> (<Role>) — <item>: <note>  (YYYY-MM-DD)) — fix the example or the rule, they must agree.`);
   }
 }
@@ -386,7 +402,7 @@ if (naked.length) fail(`robots with no skills (a department without tools is a c
 // THIRD file could start writing or checking it "helpfully" and nobody would notice until two
 // writers disagreed. Lock the set at exactly these two before that happens.
 {
-  const SENTINEL_WRITERS = new Set(['roll-call']);
+  const SENTINEL_WRITERS = new Set(['roll-call', 'session-open']); // session-open: the self-heal, moved from Otto's prompt in v24.0.0
   for (const d of skillDirs) {
     if (SENTINEL_WRITERS.has(d)) continue;
     if (/\.otto-met/.test(read(`skills/${d}/SKILL.md`))) {
@@ -459,7 +475,7 @@ if (naked.length) fail(`robots with no skills (a department without tools is a c
   // otto-profile tier setting) -- a whole-file scan would false-positive on
   // those. Only the SPEND-REPORT-PROSE marker block -- the actual report-
   // composing prose this feature added -- is scanned.
-  for (const path of ['agents/otto-foreman.md', 'agents/baudrate-cfo.md']) {
+  for (const path of ['skills/spend-footer/SKILL.md', 'agents/baudrate-cfo.md']) { // v24.0.0: the footer prose moved from Otto's prompt to its own skill
     if (!existsSync(join(REPO, path))) continue;
     const src = read(path);
     const m = src.match(/<!-- SPEND-REPORT-PROSE:START[\s\S]*?-->([\s\S]*?)<!-- SPEND-REPORT-PROSE:END -->/);
@@ -531,18 +547,18 @@ if (naked.length) fail(`robots with no skills (a department without tools is a c
     const schemaEnum = new Set(
       schemaEnumMatch[1].split('|').map((s) => s.replace(/\(default\)/i, '').trim()).filter(Boolean)
     );
-    const otto = read(`agents/${MAIN_THREAD}`);
+    const otto = read('skills/spend-footer/SKILL.md'); // v24.0.0: the dial table lives in the skill
     for (const val of schemaEnum) {
       const re = new RegExp('`' + val.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '`');
       if (!re.test(otto)) {
-        fail(`agents/${MAIN_THREAD}: spendReporting drift -- docs/profile-schema.md's enum includes `
+        fail(`skills/spend-footer: spendReporting drift -- docs/profile-schema.md's enum includes `
            + `"${val}", not found as a backtick-quoted value in the spend footer's dial table`);
       }
     }
     const ottoValues = new Set([...otto.matchAll(/\|\s*`(off|on-request|build-end|verbose)`/g)].map((m) => m[1]));
     for (const val of ottoValues) {
       if (!schemaEnum.has(val)) {
-        fail(`agents/${MAIN_THREAD}: spendReporting drift -- the spend footer's dial table lists "${val}", `
+        fail(`skills/spend-footer: spendReporting drift -- the spend footer's dial table lists "${val}", `
            + `which docs/profile-schema.md's enum does not have`);
       }
     }
@@ -589,11 +605,65 @@ for (const d of skillDirs) {
 // procedure fires this turn. This gate is a RATCHET, not a target: lower the
 // ceiling as later stages trim the file; never raise it to make room for growth.
 {
-  const CEILING = 67500; // current size 67256 chars, rounded up to the next 500 — LOWER only.
+  // v24.0.0 took this from 67,500 to 20,000: the session-open protocol, the goal
+  // anchor and the spend footer became skills loaded only when they fire, and
+  // the incident history moved to docs/. LOWER only, as ever.
+  const CEILING = 20000;
   const otto = read(`agents/${MAIN_THREAD}`);
   if (otto.length > CEILING) {
     fail(`agents/${MAIN_THREAD}: ${otto.length} chars exceeds the G9 size ratchet (${CEILING}) -- `
        + `this file is billed every turn; trim it instead of raising the ceiling`);
+  }
+}
+
+// ------------------------------------------- G9b/G9c: robot and skill size ratchets (v24.0.0)
+// A robot's whole file is loaded on every dispatch of that robot, and through
+// 23.x about 12.8K chars of each (60-83%) was identical boilerplate. The shared
+// rules are now a short form in each file plus the on-demand `crew-handbook`
+// skill. These are RATCHETS like G9: lower them as files shrink, never raise.
+{
+  const ROBOT_CEILING = 11000; // largest today: switchboard (its unique job description is long); most are ~5K
+  for (const f of agentFiles) {
+    if (f === MAIN_THREAD) continue;
+    const n = read(`agents/${f}`).length;
+    if (n > ROBOT_CEILING) fail(`agents/${f}: ${n} chars exceeds the robot size ratchet (${ROBOT_CEILING}) — move shared rules to skills/crew-handbook, keep only what is this robot's own`);
+    if (!/`crew-handbook`/.test(read(`agents/${f}`))) fail(`agents/${f}: does not point at the \`crew-handbook\` skill — the short form in a robot file is only safe because the long form is one skill call away`);
+  }
+  const SKILL_CEILING = 8000;
+  // Two first-meeting skills predate the ratchet and were tuned by live
+  // measurement (see the roll-call ordering gate above); they keep their own
+  // lower-only ceilings until someone splits them with a fresh measurement.
+  const SKILL_CEILING_LEGACY = { 'roll-call': 21000, 'hiring-round': 18500 };
+  for (const d of skillDirs) {
+    const n = read(`skills/${d}/SKILL.md`).length;
+    const cap = SKILL_CEILING_LEGACY[d] || SKILL_CEILING;
+    if (n > cap) fail(`skills/${d}: ${n} chars exceeds the skill size ratchet (${cap}) — one job per skill; put reference material in a file the skill points at`);
+  }
+}
+
+// ------------------------------------------- no model names in any prompt (v24.0.0)
+// The crew speaks in capability tiers (deep / standard / fast). A model name in
+// prose is a fact that goes stale with every Anthropic release, and four
+// hand-copied tables had already drifted. The alias lives in frontmatter
+// (stamped by scripts/sync-models.mjs from config/model-tiers.json) and nowhere
+// else in a prompt. The names are read from the tier file, so a new alias is
+// covered the moment it is added there.
+{
+  const names = [...new Set(Object.values(TIERS.tiers))].filter((n) => /^[a-z]+$/.test(n));
+  if (names.length) {
+    const NAME_RE = new RegExp(`\\b(${names.join('|')})\\b`, 'i');
+    const targets = [
+      ...agentFiles.map((f) => `agents/${f}`),
+      ...skillDirs.map((d) => `skills/${d}/SKILL.md`),
+      ...readdirSync(join(REPO, 'commands')).filter((f) => f.endsWith('.md')).map((f) => `commands/${f}`),
+    ];
+    for (const p of targets) {
+      read(p).split('\n').forEach((line, i) => {
+        if (/^model: /.test(line)) return;
+        const m = line.match(NAME_RE);
+        if (m) fail(`${p}:${i + 1}: names the model "${m[1]}" in prose — say the tier (deep / standard / fast); config/model-tiers.json is the only place a model is named`);
+      });
+    }
   }
 }
 

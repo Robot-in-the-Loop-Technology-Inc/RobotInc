@@ -47,7 +47,7 @@ You never have to run a command, learn a name, or read a manual to get the value
 if you want to re-run that deliberately, or re-seat yourself later. It is a shortcut — never the price of
 admission.)*
 
-Nothing gets generated. The crew, the 39 skills, and the routing already exist on disk, byte for
+Nothing gets generated. The crew, the 46 skills, and the routing already exist on disk, byte for
 byte, the moment you install.
 
 ### Staying up to date
@@ -91,64 +91,37 @@ lives outside the plugin and survives every update untouched.
 > /reload-plugins
 > ```
 
-For removal guidance, see `## Uninstall`.
-
-### Install it for a whole team
-
-Commit this to a repo's `.claude/settings.json`. Everyone who opens the folder and trusts it is prompted to
-install the crew — and inherits updates automatically. No commands to remember, no README to follow:
-
-```json
-{
-  "extraKnownMarketplaces": {
-    "robotinc": {
-      "source": { "source": "github", "repo": "Robot-in-the-Loop-Technology-Inc/RobotInc" },
-      "autoUpdate": true
-    }
-  }
-}
-```
-
-## On / off
-
-The crew is **off by default** (since 23.0.0): installing RobotInc changes nothing until you switch it on.
-Off means plain Claude Code: no Otto prompt, no routing, every hook silent.
+For removal guidance, see `## Uninstall
 
 ```
-/otto on              # this project: crew on (also: say "clock in")
-/otto off             # this project: plain Claude Code (also: "clock out", "work without the robots")
-/otto on --global     # every project, unless a project says off
-/otto status          # what is on, why, and what the next session loads
-ROBOTINC_MODE=off claude   # one launch, overrides everything
+/otto unplug          # preview: every switch and setting RobotInc left behind. Changes nothing.
+/otto unplug --yes    # remove them, then prints the uninstall command for each scope it is installed at
 ```
 
-`off` silences every hook immediately, mid-session, and Otto stands down. Unloading Otto's prompt entirely
-takes a new session, because Claude Code picks the main agent at session start. `/otto status` says which.
-Project scope writes `.claude/otto-mode` and `.claude/settings.local.json`, never the team-shared settings.
-
-## Uninstall
-
-Run `/robotinc:offboard` — it finds everything RobotInc left on this machine, shows you all of it, asks
-before touching anything, and ends by printing the exact command to finish the job. That's the guided path,
-and it's the one we'd point a beginner at.
-
-If you already know what you want:
+Then run the command it prints (a plugin cannot uninstall itself), normally:
 
 ```
-/plugin disable robotinc@robotinc      # pause — reversible, nothing removed or touched
-/plugin uninstall robotinc@robotinc    # remove the plugin
+/plugin uninstall robotinc@robotinc     # or: claude plugin uninstall robotinc@robotinc
 ```
 
-or, from a terminal: `claude plugin uninstall robotinc@robotinc`.
+and start a **new** session. `/robotinc:offboard` is the guided version: it also finds the logs and state files,
+shows you all of it, and asks before touching anything. Your profile and the crew's shop notes are yours and
+are never removed unless you say so. `/plugin disable robotinc@robotinc` pauses without removing anything.
 
-**Still running after an uninstall?** `uninstall` removes only the user scope by default. Run
-`claude plugin list`, then `claude plugin uninstall robotinc@robotinc --scope project` (or `--scope local`)
-for each scope still listed, remove any leftover `"agent": "...otto-foreman"` line from your settings files,
-and start a new session. If you only wanted to work without the crew, `/otto off` is enough.
+**Already uninstalled and it is still there?** No plugin needed for this:
+
+1. `claude plugin list`. Uninstall removes only the user scope by default; repeat with `--scope project` and
+   `--scope local` for any scope still listed, and `claude plugin uninstall otto@robotinc` if the pre-16.2.0
+   name appears.
+2. Delete any `"agent": "robotinc:otto-foreman"` (or `"otto-foreman"`) line from `~/.claude/settings.json`,
+   `.claude/settings.local.json` and `.claude/settings.json`. A leftover line points at an agent that no longer
+   exists.
+3. Delete `~/.claude/otto-mode` and any `.claude/otto-mode` in your projects. Check nothing sets
+   `ROBOTINC_MODE`.
+4. Start a new session: a running or resumed one keeps the agent it started with.
 
 > **Do not run `/plugin marketplace remove robotinc`.** It removes every plugin from that marketplace, not
-> just this one — if you ever add another plugin from the same source, that command takes it down too.
-> `/plugin uninstall` is the one you want.
+> just this one. `/plugin uninstall` is the one you want.
 
 ## Watch it work
 
@@ -166,7 +139,35 @@ one-line result. Nothing narrated, nothing role-played. (That's an illustration 
 transcript — but the shape is exactly what you get.) Every robot that fires also appends its line to
 `.claude/otto-trace.log`, so the trail survives after the conversation scrolls away.
 
-If Otto ever answers everything himself and no subagent fires — that's the bug, not the feature.
+If Otto answers a cross-functional build like that one entirely by himself, that's the bug. If he answers
+*"what branch am I on?"* by himself, that's the feature:
+
+## Right-sized
+
+A real company does not call a meeting to change a lightbulb. Otto sizes every request into a lane and tells
+you which, so you can overrule him with a word.
+
+| Lane | For | What happens |
+|---|---|---|
+| **Desk** | A lookup, a quick question, a small reversible edit | Otto does it himself, right now. No handoff. |
+| **One robot** | A real piece of specialist work | One dispatch to whoever owns it, one line back. |
+| **Team** | A feature | Two to four robots, working at the same time. |
+| **Company** | *"Build me X"* | Spec, architecture, build, QA, security, sign-off. |
+
+*"Just do it"*, *"get the team on it"*, *"full company"* change the lane on the spot. Anything through a one-way
+door (money, a deploy, a send) is never handled at the Desk, whatever its size.
+
+**Nothing goes quiet.** Results are reported the moment each robot finishes, not when the slowest one does. If
+a robot is still working when Otto's turn ends, you get a one-line notice saying who is out, on what, and for
+how long, with a flag on anything that looks stuck.
+
+**You can watch them confer.** On a build, before the plan is fixed, Otto runs a short huddle: the robots
+involved each answer the deciding question in their own voice, you can steer, and he closes with the decision
+and the strongest dissent. Two rounds at most. *"Quiet meetings"* turns it off.
+
+**It learns you.** Correct the crew twice on the same thing and Otto offers to keep it as a shop note: a plain
+line in a file of yours that rides along in future work. Nothing is learned silently, and a plugin update never
+erases it.
 
 ## One seat. A whole company fills the rest.
 
@@ -204,38 +205,44 @@ don't.
 
 **Core — runs for everyone**
 
-| Robot | Role | Handles | Model |
+| Robot | Role | Handles | Tier |
 |---|---|---|---|
 | 🧰 **Otto** | Foreman / CEO | Routes every task, runs the Reality Check, signs off | *main thread* |
-| 🤖 **Switchboard** | Chief of Staff | Inbox, calendar, follow-ups — and your Claude Code setup itself | sonnet |
-| 📋 **Patchbay** | Product | Specs & PRDs, prioritisation, roadmap, user stories — *what* to build and *why* | sonnet |
-| 📦 **Gantry** | Project | Sequencing, dependencies, blockers, branch safety, release gating — *how and when* it lands | haiku |
-| 🔵 **Holovox** | Sales & Marketing | Landing copy, positioning, launches, SEO | sonnet |
-| 💰 **Baudrate** | CFO | Pricing tiers, unit economics, Stripe structure | sonnet |
-| 📞 **Dialtone** | Support | Triage, replies in your voice, the pattern behind repeat tickets | sonnet |
-| 🔷 **Sonar** | Research | Sourced facts — competitor scans, vendor evaluations, "what's current best practice" | sonnet |
+| 🤖 **Switchboard** | Chief of Staff | Inbox, calendar, follow-ups — and your Claude Code setup itself | standard |
+| 📋 **Patchbay** | Product | Specs & PRDs, prioritisation, roadmap, user stories — *what* to build and *why* | standard |
+| 📦 **Gantry** | Project | Sequencing, dependencies, blockers, branch safety, release gating — *how and when* it lands | fast |
+| 🔵 **Holovox** | Sales & Marketing | Landing copy, positioning, launches, SEO | standard |
+| 💰 **Baudrate** | CFO | Pricing tiers, unit economics, Stripe structure | standard |
+| 📞 **Dialtone** | Support | Triage, replies in your voice, the pattern behind repeat tickets | standard |
+| 🔷 **Sonar** | Research | Sourced facts — competitor scans, vendor evaluations, "what's current best practice" | standard |
 
 **Departments — opt in per seat; retire the rest with one line**
 
-| Robot | Role | Handles | Model |
+| Robot | Role | Handles | Tier |
 |---|---|---|---|
-| 🟣 **Vector** | Architect | Schemas, API route maps, architecture diagrams — before code exists | opus |
-| 🔩 **Bitforge** | Engineer | Clean, modular code and fixes, on isolated feature branches | sonnet |
-| 🔘 **Glitchtrap** | QA | Automated tests, regression-first on bugs | sonnet |
-| 🔒 **Cipherplate** | Security | Dependency/licence audits, secret hygiene, obvious vulnerabilities | sonnet |
-| 🟢 **Cathode** | Design | Responsive, accessible UI — multiple layout options, not one guess | sonnet |
-| 📜 **Docket** | Legal | Contracts, SOWs, NDAs, ToS — the clauses that actually hurt | sonnet |
+| 🟣 **Vector** | Architect | Schemas, API route maps, architecture diagrams — before code exists | deep |
+| 🔩 **Bitforge** | Engineer | Clean, modular code and fixes, on isolated feature branches | standard |
+| 🔘 **Glitchtrap** | QA | Automated tests, regression-first on bugs | standard |
+| 🔒 **Cipherplate** | Security | Dependency/licence audits, secret hygiene, obvious vulnerabilities | standard |
+| 🟢 **Cathode** | Design | Responsive, accessible UI — multiple layout options, not one guess | standard |
+| 📜 **Docket** | Legal | Contracts, SOWs, NDAs, ToS — the clauses that actually hurt | standard |
 
-Every robot is pinned to **the tier its work actually demands** — real `model:` frontmatter, not a setting
-you have to remember to check. Bulk and mechanical work runs cheap, because that is where cheap genuinely
-wins. Judgment work does not, because a cheap model that needs three retries costs more than one clean pass.
+Every robot runs on **the tier its work actually demands**: deep for architecture, standard for building and
+judgment, fast for bulk and mechanical work. Cheap work runs cheap because that is where cheap wins; judgment
+work does not, because a cheap model that needs three retries costs more than one clean pass.
+
+**New models need nothing from you.** The tiers map to model aliases in one file (`config/model-tiers.json`), so
+when Anthropic ships a new version behind an alias the crew is already on it. A whole new tier is a one-line
+change there, and if you want one before we ship it, add `"modelTiers": { "deep": "<alias>" }` to your profile.
+No robot's prompt names a model; CI fails if one does.
+
 You never need to know a robot's name; describe the work and Otto routes it.
 
 ## Why here, and not somewhere else
 
 RobotInc doesn't ask you to open a new tab, learn a new app, or hand your files to a hosted service. It
 runs *inside* the tool you already write code, review contracts, and draft copy in — reading the files
-that are actually on your machine. Install it and you own fourteen `.md`/`.json` files you can open, read,
+that are actually on your machine. Install it and you own plain `.md`/`.json` files you can open, read,
 and edit yourself: every robot's prompt is right there in plain text, with nothing hidden from you. (Your
 conversations still go to Claude, exactly as they already do — RobotInc adds no service of its own, and
 sends nothing anywhere.) And there's nothing new to pay for — it runs on the Claude subscription you
@@ -243,20 +250,22 @@ already have.
 
 ## What this does to your machine (read this)
 
-RobotInc installs exactly **two** hooks, and neither sends anything anywhere. `hooks/otto-trace.mjs` fires
-when a robot finishes and appends one line to `otto-trace.log`. It's the only part of the plugin that
-touches `node`, and it's best-effort — without Node on your PATH, the log simply isn't written. Nothing
-else breaks: the handoffs still render in Claude Code's native subagent UI, and routing is unaffected,
-because routing lives in Otto's system prompt, not in a hook.
+RobotInc's hooks are small Node scripts in `hooks/`, and none of them sends anything anywhere. With the crew
+**off** they do nothing at all (each one checks the switch first and exits). With it on:
 
-A second hook fires once, at session start: a bare shell `echo` of a static string, no script file and no
-runtime — it just reminds Otto in-context to check whether he's met you yet. If it fails to fire for any
-reason, nothing breaks: the same rule is written in full in Otto's system prompt, so behaviour degrades to
-that, never to a crash and never to a repeated first meeting.
+| Hook | When | Does |
+|---|---|---|
+| a bare `echo` + `otto-facts.mjs` | session start | Tells Otto whether he has met you and where your config lives. |
+| `otto-trace.mjs`, `otto-state.mjs` | a robot finishes | One line to the trace log, the token ledger, and the recent-work file. |
+| `otto-shift.mjs` | Otto's turn ends · a skill runs | The "who is still working" notice; logs the skill's name. When the crew is off but Otto is still loaded, it reminds him he is off. |
+| `otto-payroll.mjs`, `otto-goal-*.mjs` | a robot is dispatched | Bookkeeping: an unowned tool is logged, a build dispatch missing its brief is counted. Neither blocks. |
+| `otto-floors.mjs` | a robot runs a shell command | Stops a robot (never you) committing to `main`, once, with the reason. |
+
+They are best-effort: without Node on your PATH the logs are not written and the notices do not appear, and
+nothing else breaks, because routing lives in Otto's prompt and not in a hook.
 
 Claude Code shows no consent dialog and no sandbox for plugin hooks — true of every plugin you'll ever
-install, this one included. The file is short and dependency-free. Read it before you install; that
-should take about a minute.
+install, this one included. The files are dependency-free and commented. Read them before you install.
 
 Installing changes nothing on its own: the crew is off until you run `/otto on` (or `/otto`), which sets
 `agent: robotinc:otto-foreman` in that project's `.claude/settings.local.json` (or your global settings with
@@ -269,11 +278,11 @@ We say this plainly because we'd rather you trust the parts that are real than t
 parts that aren't. Anywhere this plugin can only *encourage* good behaviour — manual compaction timing,
 cost estimates, brevity — we say that too, instead of dressing a habit up as a system.
 
-## Zero runtime dependencies
+## Runtime dependencies
 
-No Node, no Python, no package manager to install. The plugin is markdown and JSON, copied to disk
-exactly as authored — no generation step, no LLM in the bootstrap path, nothing that can drift on the way
-in. If you can run Claude Code, you can run RobotInc. Mac or Windows.
+Nothing to install. The crew is markdown and JSON, copied to disk exactly as authored. The hooks and the
+`/otto` switch use Node, which Claude Code users almost always have; without it the crew still routes and
+reports, and you lose the logs, the notices and the one-command switch. Mac, Linux or Windows.
 
 ## Extending RobotInc
 

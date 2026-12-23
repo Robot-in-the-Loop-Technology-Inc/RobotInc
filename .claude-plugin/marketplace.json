@@ -10,7 +10,7 @@
     {
       "name": "robotinc",
       "source": "./",
-      "description": "A full robot company as real Claude Code primitives: 13 model-tiered robot subagents, 39 skills, /otto, and routing hooks.",
+      "description": "A full robot company as real Claude Code primitives: 13 model-tiered robot subagents, 46 skills, /otto, and a foreman who sizes each request, from doing it himself to the whole company.",
       "category": "orchestration"
     }
   ]

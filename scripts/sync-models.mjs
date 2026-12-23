@@ -37,7 +37,7 @@ export function loadTiers(repo = REPO) {
   if (!tiers[cfg.default]) problems.push(`config/model-tiers.json: default tier "${cfg.default}" is not defined in "tiers"`);
   for (const kind of ['agents', 'skills']) {
     for (const [id, tier] of Object.entries(cfg[kind] || {})) {
-      if (!tiers[tier]) problems.push(`config/model-tiers.json: ${kind}.${id} names unknown tier "${tier}"`);
+      if (!tiers[tier] && !(kind === 'skills' && tier === 'inherit')) problems.push(`config/model-tiers.json: ${kind}.${id} names unknown tier "${tier}"`);
     }
   }
   return { cfg, tiers, problems };
@@ -56,7 +56,9 @@ export function plan(repo = REPO) {
     const p = join('skills', d, 'SKILL.md');
     if (!existsSync(join(repo, p))) continue;
     const tier = (cfg.skills || {})[d] || cfg.default;
-    rows.push({ path: p, id: d, kind: 'skill', tier, want: tiers[tier] });
+    // "inherit": a protocol skill that runs inside whoever invoked it (Otto on the
+    // session's model, a robot on its own tier) instead of forcing a switch.
+    rows.push({ path: p, id: d, kind: 'skill', tier, want: tier === 'inherit' ? 'inherit' : tiers[tier] });
   }
   for (const r of rows) {
     const src = readFileSync(join(repo, r.path), 'utf8');

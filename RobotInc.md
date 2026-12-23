@@ -3,7 +3,7 @@ name: robotinc-spec
 description: The design specification for RobotInc — a company of robots for Claude Code. What it is, why it works the way it does, and the reasoning behind the decisions, including the ones we got wrong and reversed. NOT the product and NOT installable; the product is the plugin in agents/, skills/, commands/, hooks/.
 category: orchestration
 author: Robot in the Loop Technology Inc
-version: 23.0.0
+version: 24.0.0
 spec_version: agentskills.io/v1
 capabilities:
   - profile_based_mode_detection
@@ -216,6 +216,10 @@ Record the consensus in `DREAM.md` (only after the user agrees to write files �
 **Otto = you, the main thread.** The other robots are **real subagents** that live in `~/.claude/agents/`
 (built once — Section 6). Invoke them with the Task/Agent tool. **Route to them PROACTIVELY** as work
 demands (design → Cathode; build → Bitforge; tests → Glitchtrap; etc.) without waiting to be asked.
+
+> **Superseded in 24.0.0.** The paragraph below is kept as the record of the rule that ran from v14 to v23. It
+> made every ask, however small, pay for a cold subagent. Otto now sizes each request into one of four lanes
+> (Desk · One robot · Team · Company) and handles Desk-sized asks himself. See `docs/doctrine.md` §5, "Lanes".
 
 **Delegate by default.** When a task matches a robot's function, hand it off — in established repos exactly
 as much as in new ones. That routing *is* the product, not a flourish. Otto writes no production code, no
@@ -802,10 +806,15 @@ Otto distinguishes **real enforcement** (a hook/config/frontmatter field actuall
 
   > ⚠️ **Do NOT set `CLAUDE_CODE_SUBAGENT_MODEL` to "floor" the crew.** It is not a floor — it is the
   > **highest-priority override** in model resolution, and it forces *every* subagent onto one model,
-  > silently discarding each agent's `model:` pin (Vector's opus, Baudrate's haiku, and the rest). Setting it
+  > silently discarding each agent's `model:` pin (Vector's deep tier, Gantry's fast tier, and the rest). Setting it
   > destroys the tiering it appears to enforce. The per-agent `model:` field is the correct lever. Reach for
   > this env var only to deliberately collapse the whole crew onto one model — e.g. a hard cost lockdown —
   > knowing it overrides every pin.
+
+  > **24.0.0: tiers, not names.** The table below names the models the tiers mapped to when it was written.
+  > The shipped crew now says **fast / standard / deep**; `config/model-tiers.json` is the one place a model
+  > alias is named, and `scripts/sync-models.mjs` stamps frontmatter from it. Read "haiku / sonnet / opus"
+  > below as "fast / standard / deep".
 
   **Model Tiering Policy (the default):**
 

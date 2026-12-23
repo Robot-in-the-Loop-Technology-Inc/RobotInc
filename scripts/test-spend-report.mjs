@@ -507,20 +507,21 @@ record('viewer/spend.html has no legitimate reason to mention the vocabulary at 
 // ============================================================ the first critical negative -- textual regression guard (spec §7/§11)
 // PROSE-ONLY, per this file's SCOPE note above: this cannot execute Otto's runtime gear-gating judgment, only
 // confirm the instruction that judgment depends on is still present, verbatim enough to still say what it must.
-record('agents/otto-foreman.md still states the spend footer\'s gear-gate: feature/build only, explicitly never answer/small-change', () => {
-  const otto = read('agents/otto-foreman.md');
+// v24.0.0: the spend-footer prose moved from Otto's prompt to skills/spend-footer.
+record('skills/spend-footer/SKILL.md still states the spend footer\'s gear-gate: feature/build only, explicitly never answer/small-change', () => {
+  const otto = read('skills/spend-footer/SKILL.md');
   const m = otto.match(/<!-- SPEND-REPORT-PROSE:START[\s\S]*?-->([\s\S]*?)<!-- SPEND-REPORT-PROSE:END -->/);
-  assert(m, 'expected the SPEND-REPORT-PROSE marker block in agents/otto-foreman.md');
+  assert(m, 'expected the SPEND-REPORT-PROSE marker block in skills/spend-footer/SKILL.md');
   const block = m[1];
   assert(/gear=feature.*gear=build|gear=build.*gear=feature/.test(block.replace(/\s+/g, ' ')),
     'expected the footer\'s gear-gate to name both feature and build dispatches');
   assert(/never.*answer.*small change|never.*small change.*answer/i.test(block.replace(/\s+/g, ' ')),
     'expected an explicit "never" on answer/small-change dispatches — the critical negative this gate exists to prevent');
 });
-record('agents/otto-foreman.md\'s spend-footer table states all four spendReporting values (drift already gated in scripts/validate.mjs)', () => {
-  const otto = read('agents/otto-foreman.md');
+record('skills/spend-footer/SKILL.md\'s spend-footer table states all four spendReporting values (drift already gated in scripts/validate.mjs)', () => {
+  const otto = read('skills/spend-footer/SKILL.md');
   for (const val of ['off', 'on-request', 'build-end', 'verbose']) {
-    assert(new RegExp('`' + val + '`').test(otto), `expected \`${val}\` in agents/otto-foreman.md's spend-footer table`);
+    assert(new RegExp('`' + val + '`').test(otto), `expected \`${val}\` in skills/spend-footer/SKILL.md's spend-footer table`);
   }
 });
 

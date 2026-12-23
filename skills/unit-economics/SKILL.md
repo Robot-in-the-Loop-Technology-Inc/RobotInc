@@ -16,7 +16,7 @@ honest **estimate** with its assumptions on the table.
 ## Steps
 1. **Frame the decision.** What call does this model need to support (price point? ship/kill? headcount?).
    Pull the few numbers that actually move it; don't build a 40-row spreadsheet for a yes/no.
-2. **The math is Baudrate's.** He runs on **sonnet, deliberately** — pricing, unit economics and runway are
+2. **The math is Baudrate's.** He runs on the **standard tier, deliberately** — pricing, unit economics and runway are
    *decisions*, not arithmetic, and **a wrong number from the cheapest model is the most expensive output in
    the company.** Do not treat this as a cheap mechanical job:
    > **Hand back to Otto** with the inputs and ask him to put **💰 Baudrate** on it. Ask for: per-unit cost,

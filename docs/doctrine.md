@@ -79,8 +79,10 @@ someone who installed this ten seconds ago**) · **offer and move on**, never as
 no is permanent for the session**, because a colleague who suggests the same thing twice is nagging, and a nag gets
 muted.
 
-**The honest limit:** Otto cannot act without a user turn — there is no background loop. So "proactive" here means
-exactly two things, and we should never imply a third: **doing more than asked inside the turn we were given**, and
+**The honest limit:** Otto cannot act without a user turn — there is no background loop. (Since 24.0.0 Claude
+Code itself wakes Otto when a background robot finishes, and a Stop hook tells the human who is still out; that is
+reporting on work already dispatched, not initiative.) So "proactive" here means exactly two things, and we should
+never imply a third: **doing more than asked inside the turn we were given**, and
 **naming what they did not know to ask for.**
 
 *If they never learn a command and still get the whole company, the design worked. If they had to know what to ask
@@ -92,7 +94,7 @@ agent exhausting to work with:
 | | Reads | Sets |
 |---|---|---|
 | **Tempo** | Blast radius — *can the undo be stated in one line?* | How **carefully** we act |
-| **Scale** | The size of the ask — *a question, a change, a feature, a build* | How much **company** we bring |
+| **Scale** | The size of the ask — *a question, a change, a feature, a build* | How much **company** we bring — since 24.0.0, one of four **lanes** (§5) |
 
 They are **independent**, and the crossed cases are the ones that matter. *"Quick gut-check on our pricing"* is
 high-stakes and still a one-robot answer — **stakes feed tempo, not scale.** *"Just deploy this tiny fix"* is a
@@ -133,6 +135,10 @@ already pinned high (🟣 Vector), or **dispatch the owning robot on opus** for 
 but Vector runs opus by default. A robot still cannot upgrade itself mid-task; it stops, reports the symptom
 and the ruled-out list, and Otto re-dispatches it. **STANDING RULE (Andrew-approved): a genuinely hard build,
 and any robot that trips the stuck-loop ladder, goes back out on opus.**
+
+**RESTATED (24.0.0) — in tiers, not names.** The rule is unchanged; its wording was a liability. "Opus" was the
+top model the day this was written and will not be the top model forever. The standing rule now reads: *goes back
+out **one tier up*** — and `config/model-tiers.json` says what that is today. See §5, "Tiers, not model names".
 
 **Somebody owns it.** Any work crossing two departments has **one named owner** — a single robot accountable for
 the *outcome*, not merely for its own turn of it. Owning does not mean doing; it means **it is not finished until
@@ -359,7 +365,8 @@ We do not follow it to *"opus for everything"*, because our users pay for their 
 cost is a promise we make in the README. Boris is optimising for Anthropic engineers who are not watching
 the bill.
 
-**The rule is now "the tier the work demands":**
+**The rule is now "the tier the work demands"** (the three bullets below name the models these tiers mapped to
+when this was resolved; since 24.0.0 the crew says **fast / standard / deep** and one file does the mapping):
 - **haiku** — bulk token ingestion (read 200k, return a summary), formatting, file moves, status updates,
   test *runs*. This is where cheap genuinely wins, and every source agrees on it.
 - **sonnet** — building, drafting, auditing, testing, **and pricing.**
@@ -454,6 +461,84 @@ careful" — a fail-closed gate and a consent boundary earned every bit of that 
 the tier out loud, every time**, so the decision belongs to the human in the moment, not to the momentum of
 the last scary finding. A board that found something real should raise the tier of *that specific case* on
 its next check — not silently reset the floor for everything that follows it.
+
+---
+
+### Lanes — bring the right amount of company (24.0.0)
+
+**"Delegate by default" was wrong at the small end, and the human felt it before we measured it.** Through
+23.x Otto routed *everything*, including one-line questions, on the theory that the owner's answer is always
+better. The repo's own ledger said what that cost: 60% of dispatches ran alone, one after another; 71.8% were
+declared at ship-grade rigor; the median *iteration* dispatch cost 138K tokens and 6.3 minutes. A robot's prompt
+was 16–21K characters, of which about 12.8K was identical in all thirteen, re-paid on every dispatch. The human's
+report was simpler: small things take too long, and background robots seem to sit idle.
+
+So Scale became four **lanes**, and the bottom one is new:
+
+| Lane | What it is |
+|---|---|
+| **Desk** | Otto does it himself, at plain Claude Code speed. Lookups, quick questions, small reversible edits. |
+| **One robot** | One owner, one dispatch, one line back. |
+| **Team** | Two to four owners, one wave. |
+| **Company** | The whole floor, with a goal anchor and a huddle. |
+
+What decides Desk versus a robot is not "does this match a robot's function" (everything does) but **would the
+owner's answer be meaningfully better or safer?** Money, legal wording, security, architecture others build on,
+copy that ships: yes. *"What branch is this"*: no. Tempo still overrides: a one-way door is never Desk.
+
+The human's seat feeds it (in their own seat they are driving, so Otto stays low and co-pilots), their tier nudges
+it (a Hacker wants the lowest lane that works), and they can set it in plain words at any time. `/otto off`
+remains the far end: no Otto at all. **Between two lanes, take the lower and offer the next** — that rule is
+older than lanes and is the reason the default leans down.
+
+*What we gave up, said plainly:* at the Desk the human gets the foreman's answer, not the specialist's. That is
+the trade. It is the right one for a typo and the wrong one for a contract, and the lane table is where that line
+is drawn.
+
+### Nothing goes quiet — the completion contract (24.0.0)
+
+Claude Code made subagents background-by-default, and our wave rule said "fire the wave, wait for the wave, relay
+the wave". Together they produced silence: work finished and nobody said so until the slowest robot was done, or
+until the human asked. Three rules now:
+
+1. **Foreground unless there is a reason.** A robot Otto is merely waiting on is dispatched in the foreground.
+2. **Relay each result the moment it lands.** A wave is dispatched together, never reported together.
+3. **Never end a turn with a robot out unless you say so** — who, on what, and that the result will be reported.
+
+The backstop is mechanical and was verified live (`docs/spec-right-sized-24.0.0.md`): a Stop hook reads Claude
+Code's own list of running tasks and prints one notice naming who is still out, flags anything out longer than
+15 minutes, and closes out a dispatch that died as `did not return`. A SubagentStop hook *cannot* speak to the
+human (measured: its message is not rendered), so there is deliberately no per-robot "finished" notice; Claude
+Code wakes Otto instead and rule 2 does the rest.
+
+### Tiers, not model names (24.0.0)
+
+A model name in a prompt is a fact with an expiry date. We had the same three names in 53 frontmatter lines, a
+hard-coded set in the validator, four hand-copied tables (one already wrong), and a standing rule that said
+"opus". Now: the crew says **deep / standard / fast**; `config/model-tiers.json` maps each to a model *alias*
+(an alias follows Anthropic's newest release with no edit); `scripts/sync-models.mjs` stamps frontmatter from it;
+the validator refuses a model name anywhere else in a prompt. A new tier is one line in that file. A human who
+wants a new top model before we ship a release sets `modelTiers` in their own profile.
+
+### Meetings the human can watch (24.0.0)
+
+"Robots never call each other" stands — Otto mediates every exchange, which is what keeps one voice from
+paraphrasing another. What changed is that the exchange is now **visible and steerable**. A `huddle` puts one
+question to two to four robots at once; each answers in its own words in under 100 words, seeing only the
+question (never another robot's answer: they anchor on it); the human can redirect before a second round; Otto
+closes with the decision **and the strongest dissent, unsoftened**. Two rounds is the cap. It runs in the
+Company lane, and in the Team lane only on request or when two departments will pull against each other. The
+bar it has to clear is the human's own: the conversation is worth its tokens only when the answers could differ.
+
+### Shop notes — what the crew learns survives the update (24.0.0)
+
+"A correction made twice is a bug in the system" always ended with *the fix belongs in a file*, and the file was
+usually a robot's prompt — which ships with the plugin and is replaced on every update. Lessons about one
+human's work now go to `<config>/otto-lessons/<robot>.md` and a project's `.claude/otto-lessons.md`: one trigger,
+one action, the evidence, a confidence that rises when the note proves right and falls when the human overrides
+it. Written only on a yes; at most three ride in a brief; capped small. A hook logs which skills are actually
+used, and `skill-stocktake` turns that and the notes into Keep / Improve / Absorb / Promote / Retire proposals.
+Nothing learns silently, and nothing edits a shipped file.
 
 ---
 

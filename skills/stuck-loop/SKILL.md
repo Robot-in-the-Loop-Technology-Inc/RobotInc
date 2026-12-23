@@ -97,8 +97,10 @@ on relieved. Ask the only question that matters:
 Almost always the honest answer is one of three: *there was no test* · *an assumption was never checked* · *the
 crew was told something that was not true.* Each has a fix that fits in a file.
 
-Propose **exactly one** change — a test, a rule, a line in `CLAUDE.md`, a correction to a robot's prompt — and
-get a yes before writing it.
+Propose **exactly one** change — a test, a rule, a line in `CLAUDE.md`, or a shop note for the robot that got
+stuck (`shop-notes`: one trigger, one action, the evidence) — and get a yes before writing it. A robot's own
+prompt ships with the plugin and is replaced on update; the shop note is where a lesson about *this* human's
+work survives.
 
 **One, not five.** A debrief that proposes five changes is a meeting, not a lesson: the human will take none of
 them, and the next loop will look exactly like this one. **The discipline is choosing the single highest-value
