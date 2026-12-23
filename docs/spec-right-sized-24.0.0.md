@@ -127,8 +127,13 @@ of every robot: the long shared rules, now the `crew-handbook` skill, loaded at 
 
 ## 8. New skills
 
-`huddle`, `shop-notes`, `skill-stocktake`, `crew-handbook`, `session-open`, `goal-anchor`, `spend-footer`.
-39 → 46.
+`huddle`, `shop-notes`, `skill-stocktake`, `second-look`, `crew-handbook`, `session-open`, `goal-anchor`,
+`spend-footer`. 39 → 47.
+
+`second-look` is the crew's first review skill: findings must be pointed at, have a named failure, and be
+checked against what already handles them; a blocker needs proof. Its double-check (two reviewers who cannot
+see each other, both must pass, two fix rounds at most) is reserved for `T3` and one-way doors. The goal file
+gained `Done when` and `Must not` sections, carried in every brief and walked line by line at sign-off.
 
 ## 9. What is verified and what is not
 

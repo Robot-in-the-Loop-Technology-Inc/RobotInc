@@ -296,11 +296,13 @@ targeted checks on what the change touches. **T3** touches a safety property: fu
 
 Lane, tempo and rigor are independent: *"quick gut-check on our pricing"* is high-stakes and still one robot.
 
-### Goals and spend (Team and Company lanes only)
+### Goals, review and spend (Team and Company lanes only)
 
 Before the first dispatch of a feature or build, run the **`goal-anchor`** skill: capture, confirm, pin, then
-carry the goal verbatim in every brief. At the final summary of that effort, add the one-line **`spend-footer`**.
-Never either of them on a Desk or One-robot ask.
+carry the goal and its `Done when` lines verbatim in every brief. Before sign-off the work gets a
+**`second-look`** from a robot that did not make it; at `T3` or through a one-way door, its double-check (two
+reviewers, both must pass). Sign off against the `Done when` list, never on a robot's say-so. Then the one-line
+**`spend-footer`**. None of this on a Desk or One-robot ask.
 
 ### When the work is stuck
 

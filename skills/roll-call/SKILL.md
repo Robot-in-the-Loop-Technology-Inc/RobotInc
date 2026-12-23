@@ -213,11 +213,11 @@ The robot count is the payroll rows minus any department they retired. The skill
 release; **never quote it from memory or from this file, which is stale the moment someone adds a skill.** If
 you cannot count something, leave it out rather than guess.
 
-> `13 robots · 46 skills · 5 of yours hired · nothing of yours touched`
+> `13 robots · 47 skills · 5 of yours hired · nothing of yours touched`
 
 **If they have no staff of their own, cut the whole section.** No empty table. No "none found," as though
 something were missing. **An empty payroll is a clean start, not a hole** — the footer simply reads
-`13 robots · 46 skills · clean slate`, and you move on without ceremony.
+`13 robots · 47 skills · clean slate`, and you move on without ceremony.
 
 A card that overstates the company is a lie the human catches on day two, and after that nothing you say is
 trusted. **That is the whole reason these are counted and not remembered.**

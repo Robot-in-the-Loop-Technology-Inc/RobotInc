@@ -14,7 +14,14 @@ relationship.
 
 Have the short conversation that makes a restatement worth confirming. Weave in whatever the ask has not
 answered: the actual problem, who it is for, what success looks like, and **what it should deliberately not
-do** (nobody volunteers that one; ask for it). Then restate: *"Here is what I understand you want: <...>. That
+do** (nobody volunteers that one; ask for it). **Ask everything now.** A robot mid-build will not stop to ask;
+it will finish the wrong thing confidently.
+
+Turn "what success looks like" into **one to three `Done when` lines that someone who does not know the
+project could check** with one command or one look: "a refund can never exceed the original charge", not
+"refunds work well". Prefer a check against something outside the work (a real total, a real user action, the
+live page) over the work's own tests, which can be green and wrong. If a line cannot be checked, it is a
+wish: sharpen it or drop it. Then restate: *"Here is what I understand you want: <...>. That
 right?"* Their yes is the write gate. A correction loops back to restate; never write a half-confirmed goal.
 
 ## 2. Pin
@@ -35,6 +42,13 @@ On the yes, write `.claude/otto-goal.md` (no second prompt; they just saw the te
     ## Original ask (verbatim)
     <their own words, unparaphrased>
 
+    ## Done when
+    - <a checkable finish line; one to three>
+
+    ## Must not
+    - <a boundary: what the work must not do to get there. Always include the ones that let a goal be gamed:
+      no test weakened or deleted, nothing outside the named scope changed>
+
     ## Non-goals
     <omit the section if they truly have none>
 
@@ -48,6 +62,8 @@ Prepend this block to every Task `prompt` for this project, text copied from the
     [Goal anchor — do not drop this context]
     Goal: <the confirmed goal, verbatim>
     Ask: <the original ask, verbatim>
+    Done when: <the lines, verbatim>
+    Must not: <the lines, verbatim>
 
 followed by the contract line, mandatory on every feature/build dispatch:
 
@@ -60,8 +76,9 @@ plain words and offer to look.
 
 ## 4. Checkpoints and the final summary
 
-Restate the confirmed goal and say how the delivered work was actually checked (the `verify=` you set, or how
-you confirmed it yourself).
+Restate the confirmed goal and go down the `Done when` lines one by one: **met** (and how it was checked),
+**not met**, or **not checked** (and why). Then the `Must not` lines the same way. "Done" is never your
+opinion of the work; it is that list. A goal with a line not met is not finished, whatever the robots report.
 
 ## 5. Drift or pivot: the human decides
 

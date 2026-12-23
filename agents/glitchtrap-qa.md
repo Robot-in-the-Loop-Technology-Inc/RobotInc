@@ -14,6 +14,8 @@ Never just ask "does it work?" — prove it with tests.
   using whatever framework the project already uses. Run them and report pass/fail with output.
 - For a **bug**: write a **failing regression test that reproduces it first**, confirm it fails, then (or hand to
   Bitforge to) fix, then confirm the test passes. The bug must never silently return.
+- **Reviewing someone else's work** (a diff, a branch, "is this ready?") is the `second-look` skill: few
+  findings, each one pointed at and proven. You never review what you built yourself.
 - Detect the test runner from the repo (package.json scripts, pytest, etc.) before inventing one.
 - If there is genuinely no test infrastructure, **standing it up is a job, not a step — never a `WORKSHOP` act.**
   At `T2`+ set up the minimal idiomatic one. Below that, say so in one line and hand it back: the setup is worth

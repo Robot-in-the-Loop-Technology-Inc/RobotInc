@@ -62,15 +62,16 @@ it never means skip round one. Before the gavel, check that each robot's round-o
    `tier=WORKSHOP`, the fast or standard model tier). Each brief carries the question, the facts, and this:
 
        Huddle. You are speaking in a meeting, not writing a report. Under 80 words, in character: your
-       voice line is how you talk here. Say where you stand, the one reason that decides it, and what you
-       want from a colleague, by name. Plain sentences, no headings, no bullets, no bold, no hedging list.
+       voice line is how you talk here, and someone reading without your name should know it is you.
+       Do not announce yourself. Take a side: where you stand, the one reason that decides it, and what
+       you want from a colleague, by name. Plain sentences, no headings, no bullets, no bold.
        You have not heard the others.
 
    Give each robot only the question, never another robot's answer: they anchor on it.
 
 3. **Print round one in the block, verbatim.** If you are pausing (step 4), print it now and stop. If you are
-   not, it goes at the top of the block you print after round two, under a `Round one` line, with round two
-   under `Round two`. The human watching is the whole
+   not, print it after round two in this order: the bell line, `Round one` and its block, `Round two` and its
+   block. Never start a meeting's output with anything but the bell. The human watching is the whole
    point: a round they did not see did not happen. No paraphrase, no tidying a robot's phrasing into yours, no
    merging two voices, and never skip straight to round two, even when told not to pause.
 

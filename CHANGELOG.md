@@ -27,6 +27,13 @@ Full engineering record, including what was measured live: `docs/spec-right-size
 - **You can watch the robots confer.** `huddle`: one question, two to four robots, each in its own voice, you
   can steer between rounds, Otto closes with the decision and the strongest dissent. Company lane by default;
   *"quiet meetings"* turns it off. A robot can also hand back `ask: <Robot> — <question>` and you see it move.
+- **Goals have a finish line you can check.** A confirmed goal now carries one to three `Done when` lines and
+  `Must not` boundaries; every robot gets them, and Otto signs off by walking the list (met / not met / not
+  checked), never on a robot's say-so.
+- **Work is reviewed by someone who did not make it.** `second-look`: few findings, each pointed at and proven;
+  a blocker needs the failing scenario. For a one-way door, a double-check by two reviewers who cannot see each
+  other, and both must pass. `test-plan` now judges whether existing tests would actually fail, and reports
+  *inconclusive* instead of a silent pass.
 - **The crew keeps what it learns.** `shop-notes`: a correction made twice becomes a one-line note in a file of
   yours, with your yes, and rides in future briefs. `skill-stocktake` reviews which skills are actually used.
 
@@ -49,8 +56,8 @@ Full engineering record, including what was measured live: `docs/spec-right-size
 - Validator: lane, completion-contract and off-switch needles replace the delegate-by-default ones; Otto's size
   ceiling 67,500 → 20,000; new robot (11,000) and skill (8,000) size ratchets; a model name in any prompt's
   prose is a failure; `Stop` and `UserPromptSubmit` are allowed events for `otto-shift.mjs` only.
-- Skills 39 → 46: `huddle`, `shop-notes`, `skill-stocktake`, `crew-handbook`, `session-open`, `goal-anchor`,
-  `spend-footer`.
+- Skills 39 → 47: `huddle`, `shop-notes`, `skill-stocktake`, `second-look`, `crew-handbook`, `session-open`,
+  `goal-anchor`, `spend-footer`.
 
 ### Corrections to earlier entries
 
@@ -84,11 +91,12 @@ close-out, dormant reminder and usage log; payroll log-only; the tier line; tier
 | *"what branch am I on?"* (returning user) | Answered by Otto. No dispatch. 6 s. |
 | A costed pricing question | One foreground dispatch to Baudrate, attributed block back. 63 s. |
 | *"Send Sonar off in the background… meanwhile what branch am I on?"* | Background dispatch; Otto answered and named who was out; the Stop notice printed `still working in the background: 🔷 Sonar (Research)…`; Claude Code woke Otto when Sonar finished and he relayed it. |
-| A three-robot huddle (Holovox, Glitchtrap, Gantry) | Bell line, one quoted block with each robot under its own badge and audibly in its own voice, gavel close with recommendation, caveat and owners. 41 s, with and without a pause for the human. It took four revisions of the skill to get round one printed reliably when told not to pause; earlier runs showed only round two. A two-round run in the final format was not captured (the robots agreed in round one both times). |
+| A three-robot huddle (Holovox, Glitchtrap, Gantry) | Bell line, one quoted block with each robot under its own badge and audibly in its own voice, gavel close with recommendation, caveat and owners. 41 s, with and without a pause for the human. It took four revisions of the skill to get round one printed reliably when told not to pause; earlier runs showed only round two. A two-round run in the final format was not captured: in five final-format runs on different questions the robots agreed in round one every time. The bell line was missing in one of those five. |
+| *"Have this reviewed before I ship it"* on a refund function with a planted bug, `T2` | Otto loaded `second-look`, dispatched Glitchtrap once. Verdict "Not ready": found the planted over-refund with file, line and the failing input, and that the test still passes with the guard deleted. 37 s. |
 | Crew off (`ROBOTINC_MODE=off`) with Otto still the main agent, asked to dispatch Bitforge | Declined to dispatch, said the crew is off and how to turn it on, offered to do it as plain Claude Code. |
 | Continuing a robot with SendMessage | Worked in the first huddle run: both robots were continued, not re-dispatched. |
 
-**Not verified:** the Team and Company lanes end to end (a full build was not run); `/otto off --all` and
+**Not verified:** the Team and Company lanes end to end (a full build was not run), which includes the new `Done when` sign-off walk and the two-reviewer double-check; `/otto off --all` and
 `/otto unplug` inside an interactive session (covered by tests only); a resume or compaction of a real
 switched-off session (the hook's output is tested, the model's obedience after a real compaction is not);
 Windows and macOS; and whether the much smaller prompts change the quality of real work, which needs real
